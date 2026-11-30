@@ -52,6 +52,75 @@ public enum Puente {
 
     private static let subcarpetas = ["items", "projects", "areas"]
 
+    /// Si un nombre de archivo es de datos: el identificador del objeto y
+    /// `.json`, nada más. Lo demás no es una tarea, aunque acabe en `.json`.
+    public static func esDeDatos(_ nombre: String) -> Bool {
+        guard nombre.hasSuffix(".json") else { return false }
+        return UUID(uuidString: String(nombre.dropLast(5))) != nil
+    }
+
+    /// Si es una **copia de conflicto** de iCloud Drive, el nombre del original.
+    ///
+    /// Cuando dos aparatos escriben el mismo archivo a la vez, iCloud guarda el
+    /// segundo al lado con un número: `<id> 2.json`, `<id> 3.json`… Leídas como
+    /// tareas, salía la misma dos y tres veces (pasó el 30 de noviembre: 126
+    /// copias, todas idénticas a su original).
+    static func originalDeLaCopia(_ nombre: String) -> String? {
+        guard nombre.hasSuffix(".json") else { return nil }
+        let base = nombre.dropLast(5)
+        guard let espacio = base.lastIndex(of: " ") else { return nil }
+        let id = base[..<espacio]
+        let numero = base[base.index(after: espacio)...]
+            .trimmingCharacters(in: CharacterSet(charactersIn: "()"))
+        guard UUID(uuidString: String(id)) != nil, !numero.isEmpty,
+              numero.allSatisfy(\.isNumber) else { return nil }
+        return "\(id).json"
+    }
+
+    /// La fecha de un archivo, o `nil` si no se entiende. Un archivo que no se
+    /// puede leer no gana nunca: sobrescribir datos buenos con algo ilegible es
+    /// la única forma de perder información aquí.
+    private static func version(_ url: URL) -> Date? {
+        guard let datos = try? Data(contentsOf: url), !datos.isEmpty else { return nil }
+        return (try? ISODate.decodificador().decode(Version.self, from: datos))?.updatedAt
+    }
+
+    private static func copiar(_ origen: URL, a destino: URL) -> Bool {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: destino.deletingLastPathComponent(),
+                                withIntermediateDirectories: true)
+        guard let datos = try? Data(contentsOf: origen) else { return false }
+        // Atómico, como todo lo que escribe la app: al otro lado puede haber
+        // alguien leyendo justo ahora.
+        return (try? datos.write(to: destino, options: .atomic)) != nil
+    }
+
+    /// Quita las copias de conflicto de una carpeta de datos.
+    ///
+    /// Es lo único que el puente borra, y no se pierde nada: si una copia es
+    /// más nueva que su original, primero pasa a ser el original. Si no se
+    /// puede escribir aquí (`escribir` en falso) y la copia es más nueva, se
+    /// deja estar. Devuelve cuántas quitó.
+    @discardableResult
+    static func quitarCopias(en dir: URL, escribir: Bool = true,
+                             enLocal: (URL) -> Bool = Puente.enLocal) -> Int {
+        let fm = FileManager.default
+        let todo = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        var quitadas = 0
+        for copia in todo where enLocal(copia) {
+            guard let nombre = originalDeLaCopia(copia.lastPathComponent) else { continue }
+            let original = dir.appendingPathComponent(nombre)
+            if let suya = version(copia) {
+                let mia = version(original)
+                if mia == nil || suya > mia! {
+                    guard escribir, copiar(copia, a: original) else { continue }
+                }
+            }
+            if (try? fm.removeItem(at: copia)) != nil { quitadas += 1 }
+        }
+        return quitadas
+    }
+
     /// Si el archivo está de verdad en el disco, y en su última versión.
     ///
     /// Un archivo de iCloud puede existir en el listado y no estar bajado.
@@ -67,39 +136,31 @@ public enum Puente {
 
     /// Cruza dos carpetas de datos. Devuelve qué se movió.
     ///
-    /// No borra nunca un archivo: lo que sobrescribe es la versión perdedora, y
-    /// un borrado viaja como lápida. Así un cruce con la carpeta equivocada se
-    /// deshace volviendo a cruzar con la buena.
+    /// No borra nunca un archivo de datos: lo que sobrescribe es la versión
+    /// perdedora, y un borrado viaja como lápida. Así un cruce con la carpeta
+    /// equivocada se deshace volviendo a cruzar con la buena. Lo único que
+    /// quita son las copias de conflicto de iCloud (`quitarCopias`).
+    ///
+    /// Con `soloTraer`, **no escribe nunca en `alla`**: es lo que hacen los
+    /// aparatos con CloudKit con el contenedor de iCloud. Entre ellos ya se
+    /// sincronizan por CloudKit; del contenedor solo les hace falta lo que
+    /// apunte un aparato con una versión vieja. Cuando escribían todos, un
+    /// cambio que llegaba por CloudKit lo escribían a la vez dos o tres aparatos
+    /// en el mismo archivo, e iCloud lo guardaba como copias de conflicto.
     ///
     /// `enLocal` solo lo cambian los tests: fuera de iCloud no hay archivos a
     /// medio bajar con los que probar.
     @discardableResult
-    public static func cruzar(_ aqui: URL, _ alla: URL,
+    public static func cruzar(_ aqui: URL, _ alla: URL, soloTraer: Bool = false,
                               enLocal: (URL) -> Bool = Puente.enLocal) -> Balance {
         var balance = Balance()
         let fm = FileManager.default
-        let decoder = ISODate.decodificador()
-
-        /// La fecha de un archivo, o `nil` si no se entiende. Un archivo que no
-        /// se puede leer no gana nunca: sobrescribir datos buenos con algo
-        /// ilegible es la única forma de perder información aquí.
-        func version(_ url: URL) -> Date? {
-            guard let datos = try? Data(contentsOf: url), !datos.isEmpty else { return nil }
-            return (try? decoder.decode(Version.self, from: datos))?.updatedAt
-        }
-
-        func copiar(_ origen: URL, a destino: URL) -> Bool {
-            try? fm.createDirectory(at: destino.deletingLastPathComponent(),
-                                    withIntermediateDirectories: true)
-            guard let datos = try? Data(contentsOf: origen) else { return false }
-            // Atómico, como todo lo que escribe la app: al otro lado puede haber
-            // alguien leyendo justo ahora.
-            return (try? datos.write(to: destino, options: .atomic)) != nil
-        }
 
         for sub in subcarpetas {
             let dirAqui = aqui.appendingPathComponent(sub, isDirectory: true)
             let dirAlla = alla.appendingPathComponent(sub, isDirectory: true)
+            quitarCopias(en: dirAqui, enLocal: enLocal)
+            quitarCopias(en: dirAlla, escribir: !soloTraer, enLocal: enLocal)
 
             /// Los nombres de archivo de datos, y de paso la cuenta de lo que
             /// iCloud tiene desalojado. Un `.nombre.json.icloud` es un marcador
@@ -124,7 +185,7 @@ public enum Puente {
                         balance.pendientesDeBajar += 1
                         continue
                     }
-                    guard url.pathExtension == "json" else { continue }
+                    guard esDeDatos(url.lastPathComponent) else { continue }
                     if enLocal(url) {
                         buenos.insert(url.lastPathComponent)
                     } else {
@@ -157,24 +218,28 @@ public enum Puente {
                 let otro = dirAlla.appendingPathComponent(nombre)
                 switch (deAqui.contains(nombre), deAlla.contains(nombre)) {
                 case (true, false):
-                    if copiar(uno, a: otro) { balance.llevadas += 1 }
+                    if !soloTraer, copiar(uno, a: otro) { balance.llevadas += 1 }
                 case (false, true):
                     if copiar(otro, a: uno) { traida(nombre) }
                 case (true, true):
                     guard let mia = version(uno), let suya = version(otro) else {
                         // Uno de los dos no se entiende: gana el que sí, y si
                         // ninguno se entiende no se toca nada.
-                        if version(uno) != nil, copiar(uno, a: otro) { balance.llevadas += 1 }
+                        if version(uno) != nil, !soloTraer, copiar(uno, a: otro) { balance.llevadas += 1 }
                         else if version(otro) != nil, copiar(otro, a: uno) { traida(nombre) }
                         continue
                     }
                     if suya > mia, copiar(otro, a: uno) { traida(nombre) }
-                    else if mia > suya, copiar(uno, a: otro) { balance.llevadas += 1 }
+                    else if mia > suya, !soloTraer, copiar(uno, a: otro) { balance.llevadas += 1 }
                 case (false, false):
                     continue
                 }
             }
         }
+        // Los adjuntos cruzan en los dos sentidos también con `soloTraer`:
+        // todavía no viajan por CloudKit, y el contenedor es su único camino.
+        // No dan copias de conflicto: no cambian nunca y solo se copian si
+        // faltan.
         cruzarAdjuntos(aqui, alla, balance: &balance, enLocal: enLocal)
         return balance
     }
@@ -199,7 +264,7 @@ public enum Puente {
         for raiz in [aqui, alla] {
             let dir = raiz.appendingPathComponent("items", isDirectory: true)
             let todo = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-            for url in todo where url.pathExtension == "json" && enLocal(url) {
+            for url in todo where esDeDatos(url.lastPathComponent) && enLocal(url) {
                 guard let datos = try? Data(contentsOf: url),
                       let item = try? decoder.decode(Item.self, from: datos) else { continue }
                 for adjunto in item.adjuntosVigentes() where vistos.insert(adjunto.id).inserted {

@@ -169,7 +169,7 @@ enum SincroniaDelMac {
         // en el contenedor antes de que lo lea otro aparato.
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil
-        ) { _ in cerrojo.withLock { _ = Puente.cruzar(raiz, contenedor) } }
+        ) { _ in cerrojo.withLock { _ = Puente.cruzar(raiz, contenedor, soloTraer: true) } }
     }
 
     /// Cruza en cuanto se calman los avisos. Cada cruce escribe y despierta a
@@ -187,7 +187,7 @@ enum SincroniaDelMac {
     private static func cruzar(_ store: Store, _ contenedor: URL) async {
         let raiz = store.storageURL
         let balance = await Task.detached(priority: .utility) {
-            cerrojo.withLock { Puente.cruzar(raiz, contenedor) }
+            cerrojo.withLock { Puente.cruzar(raiz, contenedor, soloTraer: true) }
         }.value
         // Lo que trajo de un aparato viejo, también a CloudKit.
         guard !balance.claveTraidas.isEmpty else { return }

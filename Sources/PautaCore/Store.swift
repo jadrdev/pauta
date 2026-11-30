@@ -485,7 +485,9 @@ public final class Store {
 
         var fresh: [String: Cached<T>] = [:]
         fresh.reserveCapacity(files.count)
-        for file in files where file.pathExtension == "json" {
+        // Solo los de nombre de datos: una copia de conflicto de iCloud
+        // (`<id> 2.json`) es la misma tarea otra vez, y salía repetida.
+        for file in files where Puente.esDeDatos(file.lastPathComponent) {
             let nombre = file.lastPathComponent
             let sello = stamp(of: file)
             // Solo se reaprovecha lo que se leyó bien. Un archivo de iCloud
@@ -2239,7 +2241,7 @@ extension Store {
         func todos<T: Decodable>(_ dir: URL, _: T.Type) -> [T] {
             let archivos = (try? FileManager.default.contentsOfDirectory(
                 at: dir, includingPropertiesForKeys: [.ubiquitousItemDownloadingStatusKey])) ?? []
-            return archivos.filter { $0.pathExtension == "json" }.compactMap {
+            return archivos.filter { Puente.esDeDatos($0.lastPathComponent) }.compactMap {
                 guard Copias.bajada($0) else { faltan += 1; return nil }
                 return (try? Data(contentsOf: $0)).flatMap { try? decoder.decode(T.self, from: $0) }
             }

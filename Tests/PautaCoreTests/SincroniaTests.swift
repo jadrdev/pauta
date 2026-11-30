@@ -597,3 +597,96 @@ struct ApuntesTests {
         #expect(Apuntes.recoger(en: raiz).guardar == [Ficha.Clave(.tarea, t.id)])
     }
 }
+
+// MARK: - Copias de conflicto de iCloud
+
+/// iCloud guarda `<id> 2.json` cuando dos aparatos escriben el mismo archivo a
+/// la vez. Eran la misma tarea otra vez, y salía repetida (30-nov-2026).
+@MainActor
+struct CopiasDeConflictoTests {
+    private func carpeta() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("pauta-copias-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    private func items(_ raiz: URL) -> URL { raiz.appendingPathComponent("items", isDirectory: true) }
+
+    private func escribir(_ item: Item, en raiz: URL, nombre: String? = nil) throws {
+        try FileManager.default.createDirectory(at: items(raiz), withIntermediateDirectories: true)
+        try ISODate.codificador().encode(item)
+            .write(to: items(raiz).appendingPathComponent(nombre ?? "\(item.id.uuidString).json"))
+    }
+
+    private func nombres(_ raiz: URL) -> Set<String> {
+        Set((try? FileManager.default.contentsOfDirectory(atPath: items(raiz).path)) ?? [])
+    }
+
+    @Test func theStoreDoesNotShowTheCopy() throws {
+        let raiz = carpeta()
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        let t = Item(title: "Revisión diaria")
+        try escribir(t, en: raiz)
+        try escribir(t, en: raiz, nombre: "\(t.id.uuidString) 2.json")
+        try escribir(t, en: raiz, nombre: "\(t.id.uuidString) 3.json")
+        #expect(Store(root: raiz).items.count == 1)
+    }
+
+    @Test func crossingRemovesIdenticalCopiesOnBothSides() throws {
+        let aqui = carpeta(), alla = carpeta()
+        defer { for c in [aqui, alla] { try? FileManager.default.removeItem(at: c) } }
+        let t = Item(title: "x")
+        for raiz in [aqui, alla] {
+            try escribir(t, en: raiz)
+            try escribir(t, en: raiz, nombre: "\(t.id.uuidString) 2.json")
+        }
+        let balance = Puente.cruzar(aqui, alla, enLocal: { _ in true })
+        #expect(nombres(aqui) == ["\(t.id.uuidString).json"])
+        #expect(nombres(alla) == ["\(t.id.uuidString).json"])
+        #expect(balance.traidas == 0 && balance.llevadas == 0, "las copias no cuentan como cambios")
+    }
+
+    /// Una copia más nueva que su original no se pierde: pasa a ser el original.
+    @Test func aNewerCopyBecomesTheOriginal() throws {
+        let raiz = carpeta()
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        var viejo = Item(title: "antes")
+        viejo.updatedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        var nuevo = viejo
+        nuevo.title = "después"
+        nuevo.updatedAt = viejo.updatedAt.addingTimeInterval(60)
+        try escribir(viejo, en: raiz)
+        try escribir(nuevo, en: raiz, nombre: "\(viejo.id.uuidString) 2.json")
+        #expect(Puente.quitarCopias(en: items(raiz), enLocal: { _ in true }) == 1)
+        #expect(Store(root: raiz).items.first?.title == "después")
+    }
+
+    /// Con CloudKit, del contenedor solo se trae: nada se escribe allí.
+    @Test func readOnlyCrossingNeverWritesThere() throws {
+        let aqui = carpeta(), alla = carpeta()
+        defer { for c in [aqui, alla] { try? FileManager.default.removeItem(at: c) } }
+        var mia = Item(title: "solo aquí")
+        mia.updatedAt = .now
+        var deUnAparatoViejo = Item(title: "de allá")
+        deUnAparatoViejo.updatedAt = .now
+        try escribir(mia, en: aqui)
+        try escribir(deUnAparatoViejo, en: alla)
+        try FileManager.default.createDirectory(at: items(alla), withIntermediateDirectories: true)
+        let antes = nombres(alla)
+
+        let balance = Puente.cruzar(aqui, alla, soloTraer: true, enLocal: { _ in true })
+        #expect(nombres(alla) == antes)
+        #expect(balance.llevadas == 0)
+        #expect(balance.traidas == 1)
+        #expect(nombres(aqui).contains("\(deUnAparatoViejo.id.uuidString).json"))
+    }
+
+    @Test func onlyDataNamesCount() {
+        let id = UUID().uuidString
+        #expect(Puente.esDeDatos("\(id).json"))
+        #expect(!Puente.esDeDatos("\(id) 2.json"))
+        #expect(!Puente.esDeDatos("data.json"))
+        #expect(Puente.originalDeLaCopia("\(id) 2.json") == "\(id).json")
+        #expect(Puente.originalDeLaCopia("\(id) (3).json") == "\(id).json")
+        #expect(Puente.originalDeLaCopia("\(id).json") == nil)
+    }
+}

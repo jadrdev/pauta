@@ -111,9 +111,14 @@ enum Sincronizar {
             }
         }
 
+        // Con CloudKit, del contenedor solo se trae: escribir en él desde varios
+        // aparatos a la vez es lo que llenaba la carpeta de copias de conflicto
+        // (ver `Puente.cruzar`). Sin CloudKit —la maqueta, sin cuenta— se cruza
+        // como siempre.
+        let soloTraer = nube.activa
         let balance = await Task.detached(priority: .utility) {
             var total = Puente.Balance()
-            if let conContenedor { total.sumar(Puente.cruzar(origen, conContenedor)) }
+            if let conContenedor { total.sumar(Puente.cruzar(origen, conContenedor, soloTraer: soloTraer)) }
             return total
         }.value
         // Solo se relee si algo llegó: recargar por costumbre agita las fechas
