@@ -86,29 +86,49 @@ public enum AvisoAcciones {
 /// delante**, porque el sistema lo silencia por defecto dando por hecho que ya
 /// estás mirando la app — y en una app de tareas ese es justo el momento en que
 /// más falta hace. La segunda: pulsarlo no hace nada.
+///
+/// Con los métodos de **respuesta** y no con sus versiones `async`, y la
+/// respuesta siempre en el hilo principal. Con `async`, el sistema contestaba
+/// al terminar desde un hilo cualquiera, y en el iPhone esa respuesta actualiza
+/// la captura de la app, que UIKit solo admite en el principal: Pauta se
+/// cerraba de golpe cada vez que se tocaba un aviso o uno de sus botones
+/// (TestFlight 1.0.3 (46), `-[UIApplication _updateSnapshotAndStateRestoration…]`).
 public final class AvisoDelegado: NSObject, UNUserNotificationCenterDelegate {
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound, .list])
     }
 
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        // Lo que hace falta se saca aquí: la respuesta no se lleva a otro hilo.
         let peticion = response.notification.request.identifier
+        let accion = response.actionIdentifier
+        nonisolated(unsafe) let terminar = completionHandler
+        Task { @MainActor in
+            await Self.atender(peticion: peticion, accion: accion)
+            terminar()
+        }
+    }
+
+    @MainActor
+    static func atender(peticion: String, accion: String) async {
         if peticion == Repaso.identificador {
             await AvisoAcciones.entregar(.repasar)
             return
         }
         guard let id = UUID(uuidString: peticion) else { return }
-        switch response.actionIdentifier {
+        switch accion {
         case Avisos.accionCompletar:
             await AvisoAcciones.entregar(.completar(id))
         case Avisos.accionAplazar:
-            await AvisoAcciones.entregar(.aplazar(id, await Avisos.minutosAplazados))
+            await AvisoAcciones.entregar(.aplazar(id, Avisos.minutosAplazados))
         default:
             await AvisoAcciones.entregar(.abrir(id))
         }

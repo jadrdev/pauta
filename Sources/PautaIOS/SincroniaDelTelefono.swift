@@ -122,12 +122,17 @@ final class DelegadoDeLaApp: NSObject, UIApplicationDelegate {
         return true
     }
 
-    /// Del aviso se saca aquí lo único que hace falta, de qué contenedor es,
-    /// antes de pasar al hilo principal: el diccionario no se puede llevar.
-    nonisolated func application(_ application: UIApplication,
-                                 didReceiveRemoteNotification info: [AnyHashable: Any]) async
-        -> UIBackgroundFetchResult {
+    /// Con el método de respuesta y no con su versión `async`, y la respuesta
+    /// en el hilo principal: contestar desde otro hilo actualiza la captura de
+    /// la app fuera del principal, y UIKit cierra la app (como pasaba con los
+    /// avisos de las tareas en la 1.0.3).
+    func application(_ application: UIApplication,
+                     didReceiveRemoteNotification info: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         let contenedor = CKNotification(fromRemoteNotificationDictionary: info)?.containerIdentifier
-        return await SincroniaDelTelefono.shared.alRecibirAviso(contenedor: contenedor) ? .newData : .noData
+        Task { @MainActor in
+            let trajo = await SincroniaDelTelefono.shared.alRecibirAviso(contenedor: contenedor)
+            completionHandler(trajo ? .newData : .noData)
+        }
     }
 }
