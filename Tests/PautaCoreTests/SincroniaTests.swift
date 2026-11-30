@@ -660,6 +660,18 @@ struct CopiasDeConflictoTests {
         #expect(Store(root: raiz).items.first?.title == "después")
     }
 
+    /// Una copia sin bajar no se borra a ciegas: se espera a poder leerla.
+    @Test func aCopyNotDownloadedWaits() throws {
+        let raiz = carpeta()
+        defer { try? FileManager.default.removeItem(at: raiz) }
+        let t = Item(title: "x")
+        try escribir(t, en: raiz)
+        try escribir(t, en: raiz, nombre: "\(t.id.uuidString) 2.json")
+        #expect(Puente.quitarCopias(en: items(raiz), enLocal: { _ in false }) == 0)
+        #expect(nombres(raiz).count == 2)
+        #expect(Puente.quitarCopias(en: items(raiz), enLocal: { _ in true }) == 1)
+    }
+
     /// Con CloudKit, del contenedor solo se trae: nada se escribe allí.
     @Test func readOnlyCrossingNeverWritesThere() throws {
         let aqui = carpeta(), alla = carpeta()

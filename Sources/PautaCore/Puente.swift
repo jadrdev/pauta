@@ -107,8 +107,16 @@ public enum Puente {
         let fm = FileManager.default
         let todo = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
         var quitadas = 0
-        for copia in todo where enLocal(copia) {
+        for copia in todo {
             guard let nombre = originalDeLaCopia(copia.lastPathComponent) else { continue }
+            // Sin bajar no se sabe si es más nueva que el original, y no se
+            // borra a ciegas: se pide la descarga y se quita en el cruce
+            // siguiente. En el Mac, iCloud deja así las copias que crea otro
+            // aparato, y sin esto no se iban nunca.
+            guard enLocal(copia) else {
+                try? fm.startDownloadingUbiquitousItem(at: copia)
+                continue
+            }
             let original = dir.appendingPathComponent(nombre)
             if let suya = version(copia) {
                 let mia = version(original)
