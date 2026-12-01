@@ -18,6 +18,26 @@ let package = Package(
             path: "Sources/Pauta",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        // Pauta para Claude: las herramientas y el protocolo MCP, aparte del
+        // ejecutable para poder probarlos sin lanzar ningún proceso.
+        .target(
+            name: "PautaMCP",
+            dependencies: ["PautaCore"],
+            path: "Sources/PautaMCP",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .executableTarget(
+            name: "pauta-mcp",
+            dependencies: ["PautaCore", "PautaMCP"],
+            path: "Sources/pauta-mcp",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .testTarget(
+            name: "PautaMCPTests",
+            dependencies: ["PautaCore", "PautaMCP"],
+            path: "Tests/PautaMCPTests",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .testTarget(
             name: "PautaCoreTests",
             dependencies: ["PautaCore"],

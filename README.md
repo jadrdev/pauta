@@ -1132,6 +1132,46 @@ en [El reloj](docs/ios.md#la-complicación).
 Para ver qué tiene escrito sin adivinar, la app lo cuenta desde el terminal:
 [Mirar por dentro](docs/compilar.md#mirar-por-dentro).
 
+## Claude
+
+Pauta lleva dentro un servidor MCP, `pauta-mcp`, para que Claude —la app de
+Claude o Claude Code, en el Mac— pueda apuntar, mirar, tachar y mover tareas:
+«apúntame llamar al gestor el jueves a las diez», «¿qué tengo mañana?», «la de
+la factura pásala al lunes».
+
+Se conecta una vez. En **Ajustes › Claude**, «Copiar para la app de Claude»
+copia lo que va en su configuración (Settings › Developer › Edit Config), y
+«Copiar para Claude Code» la orden que se pega en el Terminal. La ruta que
+copian es la de tu Pauta, esté donde esté.
+
+Le da cuatro herramientas:
+
+- **crear_tarea**: una o varias, con día, hora, proyecto, etiquetas, fecha
+  límite, repetición, notas y pasos. Sin nada, a la bandeja.
+- **ver_tareas**: Hoy, Próximamente, la bandeja, Cualquier momento, Algún día,
+  Completadas, un proyecto, una etiqueta, buscar, y la lista de proyectos.
+- **completar_tarea**: si se repite, nace la siguiente, y lo dice.
+- **mover_tarea**: a otra lista, a un día, a un proyecto, o cambiarle la hora.
+
+No borra nada ni crea proyectos: lo primero tiene la papelera y `⌘Z` aquí, y
+lo segundo, mal escrito, llenaría la barra lateral de proyectos que nadie
+pidió. Si el nombre no existe, contesta con los que hay.
+
+**No reimplementa nada.** Cada herramienta llama a lo mismo que la interfaz:
+mover una vuelta de una repetitiva no mueve la serie, mandar algo a la bandeja
+le quita el proyecto, y una hora nueva se lleva el margen de los ajustes.
+
+Es otro proceso con su propio almacén sobre la misma carpeta, como el widget o
+el atajo de Siri: lo que escribe queda en los apuntes de la sincronía, la app lo
+recoge en cinco segundos como mucho y lo sube a iCloud. Como la app vigila la
+carpeta, en el Mac se ve al momento; en el iPhone, en unos segundos. Con Pauta
+cerrada no se pierde: sale cuando la abres.
+
+Sin dependencias: el protocolo, para un servidor que solo ofrece herramientas,
+son cuatro métodos de JSON-RPC por la entrada y la salida estándar. Un paquete
+de terceros metería en la app firmada código que nadie de aquí ha leído, para
+ahorrarse doscientas líneas.
+
 ## Ajustes
 
 `⌘,`. Unas pocas cosas, y son pocas a propósito: un ajuste por cada decisión de
@@ -1687,6 +1727,10 @@ Sources/Pauta/            la app de macOS
   Views/PuestaAPuntoView.swift la tarjeta de bienvenida
   Views/VaciarBandejaView.swift el vaciado, con teclado
   Views/GrabadorDeAtajo.swift  grabar una combinación y nombrar las teclas
+Sources/PautaMCP/         Pauta para Claude: las cuatro herramientas y el protocolo MCP
+  Herramientas.swift      crear, ver, completar y mover, sobre el almacén
+  Servidor.swift          JSON-RPC por líneas, y lo que se le cuenta a Claude
+Sources/pauta-mcp/        el ejecutable, dentro de Pauta.app (Contents/MacOS)
 Sources/PautaIOS/         la app de iOS: su propia interfaz, el mismo núcleo
   Tema.swift              la paleta compartida, resuelta con UIKit
   PautaIOSApp.swift       punto de entrada y las cuatro pestañas
@@ -1716,6 +1760,7 @@ Sources/PautaWidgetMac/   el widget del Mac: lee la instantánea, no los datos
   PautaWidgetMac.swift    el paquete, la línea de tiempo y el día que descarta
   HoyViewMac.swift        lo que se dibuja, por tamaño
 Tests/PautaCoreTests/     tests del núcleo (swift test)
+Tests/PautaMCPTests/      tests de las herramientas y del protocolo
 build.sh · run.sh         compilar el Mac y relanzarlo
 tools/xcode.sh            dónde está Xcode, buscándolo en vez de escribiéndolo
 tools/ios.sh · iphone.sh  el simulador y un iPhone de verdad

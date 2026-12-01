@@ -46,6 +46,8 @@ struct AjustesView: View {
     @State private var preguntarFabrica = false
     /// La copia importada, esperando a que se confirme.
     @State private var importada: Copia?
+    /// Qué se acaba de copiar para Claude, para decir dónde pegarlo.
+    @State private var copiado: String?
 
     init(ajustes: Ajustes, store: Store) {
         self.ajustes = ajustes
@@ -184,6 +186,27 @@ struct AjustesView: View {
                     }
                 }
                 .toggleStyle(.switch)
+            }
+
+            grupo("CLAUDE") {
+                Text("Claude puede crear, ver, completar y mover tus tareas").ajusteStyle()
+                Text("Añade Pauta como servidor MCP en la app de Claude o en Claude Code. Lo que haga Claude sale aquí al momento y en el iPhone en unos segundos; con Pauta cerrada, en cuanto la abras.")
+                    .ajusteNota()
+                HStack(spacing: 14) {
+                    EnlaceDeTexto("Copiar para la app de Claude") {
+                        copiar(ConClaude.paraLaApp, "app")
+                    }
+                    EnlaceDeTexto("Copiar para Claude Code") {
+                        copiar(ConClaude.paraCode, "code")
+                    }
+                }
+                .padding(.top, 4)
+                if let copiado {
+                    Text(copiado == "app"
+                         ? "Copiado. En la app de Claude, Settings › Developer › Edit Config abre el archivo donde pegarlo. Luego cierra Claude y vuelve a abrirlo."
+                         : "Copiado. Pégalo en el Terminal.")
+                        .ajusteNota(Paper.accentInk)
+                }
             }
 
             grupo("COPIAS DE SEGURIDAD") {
@@ -329,6 +352,12 @@ struct AjustesView: View {
         importada = copia
     }
 
+    private func copiar(_ texto: String, _ cual: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(texto, forType: .string)
+        copiado = cual
+    }
+
     private func leerCopias() async {
         let raiz = store.storageURL
         copias = await Task.detached(priority: .utility) { Copias.resumenes(en: raiz) }.value
@@ -342,6 +371,37 @@ struct AjustesView: View {
             contenido()
         }
         .padding(.bottom, 20)
+    }
+}
+
+/// Lo que hay que pegar para conectar Claude con Pauta.
+///
+/// La ruta es la de **esta** copia de la app y no una escrita a mano: si Pauta
+/// no está en Aplicaciones, la de Aplicaciones no existiría. Por eso se copia
+/// desde aquí y no se pone en la ayuda.
+enum ConClaude {
+    static var ejecutable: String {
+        Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/pauta-mcp").path
+    }
+
+    /// Para `claude_desktop_config.json`. Entero, para quien no tiene nada
+    /// más; quien ya tiene otros servidores solo copia la línea de «pauta».
+    static var paraLaApp: String {
+        let ruta = ejecutable.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        return """
+            {
+              "mcpServers": {
+                "pauta": { "command": "\(ruta)" }
+              }
+            }
+            """
+    }
+
+    /// Para todos los proyectos y no solo para la carpeta donde se escriba:
+    /// las tareas no son de ningún proyecto.
+    static var paraCode: String {
+        "claude mcp add --scope user pauta -- '\(ejecutable.replacingOccurrences(of: "'", with: "'\\''"))'"
     }
 }
 

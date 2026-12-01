@@ -1745,12 +1745,6 @@
     },
     "Al día · %@" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al día · %@"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1761,6 +1755,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Up to date · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día · %@"
           }
         }
       }
@@ -2297,6 +2297,28 @@
         }
       }
     },
+    "Añade Pauta como servidor MCP en la app de Claude o en Claude Code. Lo que haga Claude sale aquí al momento y en el iPhone en unos segundos; con Pauta cerrada, en cuanto la abras." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afegeix Pauta com a servidor MCP a l’app de Claude o a Claude Code. El que faci Claude surt aquí a l’instant i a l’iPhone en uns segons; amb Pauta tancada, tan bon punt l’obris."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Pauta as an MCP server in the Claude app or in Claude Code. What Claude does shows up here right away and on your iPhone within seconds; if Pauta is closed, as soon as you open it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Pauta como servidor MCP en la app de Claude o en Claude Code. Lo que haga Claude sale aquí al momento y en el iPhone en unos segundos; con Pauta cerrada, en cuanto la abras."
+          }
+        }
+      }
+    },
     "Añadir" : {
       "localizations" : {
         "ca" : {
@@ -2671,6 +2693,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscar vuelos de septiembre"
+          }
+        }
+      }
+    },
+    "CLAUDE" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLAUDE"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLAUDE"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLAUDE"
           }
         }
       }
@@ -3129,6 +3173,28 @@
         }
       }
     },
+    "Claude puede crear, ver, completar y mover tus tareas" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude pot crear, veure, completar i moure les teves tasques"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude can create, view, complete and move your tasks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude puede crear, ver, completar y mover tus tareas"
+          }
+        }
+      }
+    },
     "Comida con Ana" : {
       "comment" : "Evento de ejemplo de la maqueta",
       "localizations" : {
@@ -3418,6 +3484,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copia exportada: %@."
+          }
+        }
+      }
+    },
+    "Copiado. En la app de Claude, Settings › Developer › Edit Config abre el archivo donde pegarlo. Luego cierra Claude y vuelve a abrirlo." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiat. A l’app de Claude, Settings › Developer › Edit Config obre el fitxer on enganxar-ho. Després tanca Claude i torna’l a obrir."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied. In the Claude app, Settings › Developer › Edit Config opens the file to paste it into. Then quit Claude and open it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado. En la app de Claude, Settings › Developer › Edit Config abre el archivo donde pegarlo. Luego cierra Claude y vuelve a abrirlo."
+          }
+        }
+      }
+    },
+    "Copiado. Pégalo en el Terminal." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiat. Enganxa-ho al Terminal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied. Paste it into Terminal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado. Pégalo en el Terminal."
+          }
+        }
+      }
+    },
+    "Copiar para Claude Code" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia per a Claude Code"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy for Claude Code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar para Claude Code"
+          }
+        }
+      }
+    },
+    "Copiar para la app de Claude" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia per a l’app de Claude"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy for the Claude app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar para la app de Claude"
           }
         }
       }
@@ -3803,12 +3957,6 @@
     },
     "Dejarlas solo en este aparato" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejarlas solo en este aparato"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3819,6 +3967,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep Them Only on This Device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejarlas solo en este aparato"
           }
         }
       }
@@ -4600,12 +4754,6 @@
     },
     "En este teléfono, en la carpeta que comparte con el widget. Con iCloud se sincronizan arriba." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En este teléfono, en la carpeta que comparte con el widget. Con iCloud se sincronizan arriba."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4616,6 +4764,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On this phone, in the folder it shares with the widget. iCloud syncing is up above."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En este teléfono, en la carpeta que comparte con el widget. Con iCloud se sincronizan arriba."
           }
         }
       }
@@ -5001,12 +5155,6 @@
     },
     "Estas tareas eran de otra cuenta de iCloud. Puedes subirlas a la de ahora o dejarlas solo aquí; en los dos casos se quedan en este aparato." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estas tareas eran de otra cuenta de iCloud. Puedes subirlas a la de ahora o dejarlas solo aquí; en los dos casos se quedan en este aparato."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5017,6 +5165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "These tasks belonged to another iCloud account. You can upload them to the current one or keep them only here; either way, they stay on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas tareas eran de otra cuenta de iCloud. Puedes subirlas a la de ahora o dejarlas solo aquí; en los dos casos se quedan en este aparato."
           }
         }
       }
@@ -7485,12 +7639,6 @@
     },
     "Otra cuenta" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otra cuenta"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7501,6 +7649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Another Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra cuenta"
           }
         }
       }
@@ -9696,12 +9850,6 @@
     },
     "Sin iCloud, las tareas se quedan en este aparato. Se activa en Ajustes del sistema ▸ tu nombre ▸ iCloud." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin iCloud, las tareas se quedan en este aparato. Se activa en Ajustes del sistema ▸ tu nombre ▸ iCloud."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9712,6 +9860,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Without iCloud, tasks stay on this device. Turn it on in Settings ▸ your name ▸ iCloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin iCloud, las tareas se quedan en este aparato. Se activa en Ajustes del sistema ▸ tu nombre ▸ iCloud."
           }
         }
       }
@@ -9851,12 +10005,6 @@
     },
     "Sincronizar ahora" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizar ahora"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9867,6 +10015,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sync Now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar ahora"
           }
         }
       }
@@ -9895,12 +10049,6 @@
     },
     "Subirlas a esta cuenta" : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subirlas a esta cuenta"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9911,6 +10059,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upload Them to This Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subirlas a esta cuenta"
           }
         }
       }
@@ -9976,7 +10130,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También en tu calendario, %@"
+            "value" : "Subirlas a esta cuenta"
           }
         }
       }
@@ -10338,12 +10492,6 @@
     },
     "Tus tareas se sincronizan con iCloud en segundos: las mismas en el iPhone, el iPad y el Mac. Cada aparato guarda las suyas, así que funciona también sin red; y de cada tarea gana la versión más reciente." : {
       "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus tareas se sincronizan con iCloud en segundos: las mismas en el iPhone, el iPad y el Mac. Cada aparato guarda las suyas, así que funciona también sin red; y de cada tarea gana la versión más reciente."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10354,6 +10502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your tasks sync with iCloud in seconds: the same ones on your iPhone, iPad and Mac. Each device keeps its own copy, so it works offline too; and for each task, the most recent version wins."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus tareas se sincronizan con iCloud en segundos: las mismas en el iPhone, el iPad y el Mac. Cada aparato guarda las suyas, así que funciona también sin red; y de cada tarea gana la versión más reciente."
           }
         }
       }
@@ -10441,7 +10595,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una al día, de los últimos %lld días, junto a tus datos en iCloud. Volver a una deja todo como estaba ese día; lo apuntado después va a la papelera, y antes se guarda una copia de ahora."
+            "value" : "Tus tareas se sincronizan con iCloud en segundos: las mismas en el iPhone, el iPad y el Mac. Cada aparato guarda las suyas, así que funciona también sin red; y de cada tarea gana la versión más reciente."
           }
         }
       }

@@ -201,6 +201,43 @@ targets:
         PRODUCT_NAME: PautaCore
         PRODUCT_MODULE_NAME: PautaCore
 
+  # Pauta para Claude (servidor MCP). Las herramientas en una biblioteca, como
+  # el núcleo, para que el paquete las pruebe sin lanzar el ejecutable; el
+  # ejecutable va dentro de la app, en `Contents/MacOS/pauta-mcp`, firmado y
+  # notarizado con ella. Así se actualiza con cada versión sin hacer nada.
+  PautaMCPMac:
+    type: library.static
+    platform: macOS
+    sources:
+      - Sources/PautaMCP
+    dependencies:
+      - target: PautaCoreMac
+        link: false
+    settings:
+      base:
+        PRODUCT_NAME: PautaMCP
+        PRODUCT_MODULE_NAME: PautaMCP
+
+  pauta-mcp:
+    type: tool
+    platform: macOS
+    sources:
+      - Sources/pauta-mcp
+    dependencies:
+      - target: PautaCoreMac
+      - target: PautaMCPMac
+    settings:
+      base:
+        PRODUCT_NAME: pauta-mcp
+        PRODUCT_BUNDLE_IDENTIFIER: dev.jadrdev.pauta.mcp
+        DEVELOPMENT_TEAM: 26W4G92PSS
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
+        # Lo mismo que la app: sin esto la notarización rechaza el paquete
+        # entero por un ejecutable de dentro.
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+
   PautaMac:
     type: application
     platform: macOS
@@ -224,6 +261,11 @@ targets:
     dependencies:
       - target: PautaCoreMac
       - target: PautaWidgetMac
+      - target: pauta-mcp
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
       - sdk: WidgetKit.framework
     info:
       path: build/mac/Generated-Info.plist

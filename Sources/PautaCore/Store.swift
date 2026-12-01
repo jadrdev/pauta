@@ -269,25 +269,43 @@ public final class Store {
     /// siempre en iCloud Drive.
     public nonisolated static var defaultRoot: URL {
         #if os(macOS)
-        // Con la mudanza a CloudKit comprobada, la carpeta local nueva
-        // (docs/plan-cloudkit.md, fase 2). Si no, la de la mudanza anterior.
-        return MudanzaACloudKit.raiz(mudado: MudanzaACloudKit.mudadoDesde() != nil,
-                                     nueva: MudanzaACloudKit.carpeta, antes: raizAntesDeCloudKit)
+        return raizDelMac(.standard)
         #else
         return iCloudRoot ?? grupoRoot ?? localRoot
         #endif
     }
 
+    #if os(macOS)
+    /// La carpeta del almacén del Mac según las preferencias que se le den.
+    ///
+    /// Las de la app, en la app. Pero `pauta-mcp` es otro ejecutable y sus
+    /// preferencias no son las de Pauta: sin esto miraría si **él** se ha
+    /// mudado —nunca— y escribiría en la carpeta de antes de CloudKit, que la
+    /// app ya no lee. Él pasa las de la app por su nombre.
+    public nonisolated static func raizDelMac(_ defaults: UserDefaults) -> URL {
+        // Con la mudanza a CloudKit comprobada, la carpeta local nueva
+        // (docs/plan-cloudkit.md, fase 2). Si no, la de la mudanza anterior.
+        MudanzaACloudKit.raiz(mudado: MudanzaACloudKit.mudadoDesde(defaults) != nil,
+                              nueva: MudanzaACloudKit.carpeta, antes: raizAntesDeCloudKit(defaults))
+    }
+    #endif
+
     /// La carpeta del Mac antes de CloudKit: el contenedor de iCloud si este
     /// Mac se mudó a él, y si no, la de siempre.
     public nonisolated static var raizAntesDeCloudKit: URL {
         #if os(macOS)
-        return Mudanza.raiz(mudado: Mudanza.mudadoDesde() != nil,
-                            contenedor: Contenedor.rutaEnElMac, vieja: carpetaDeAntes) ?? carpetaDeAntes
+        return raizAntesDeCloudKit(.standard)
         #else
         return iCloudRoot ?? grupoRoot ?? localRoot
         #endif
     }
+
+    #if os(macOS)
+    nonisolated static func raizAntesDeCloudKit(_ defaults: UserDefaults) -> URL {
+        Mudanza.raiz(mudado: Mudanza.mudadoDesde(defaults) != nil,
+                     contenedor: Contenedor.rutaEnElMac, vieja: carpetaDeAntes) ?? carpetaDeAntes
+    }
+    #endif
 
     /// La carpeta que usa un Mac **antes** de mudarse al contenedor: la de
     /// iCloud Drive si ya existe —quien venía de una versión anterior—, y si
