@@ -172,7 +172,11 @@ public final class Store {
     /// No se guarda en disco a propósito: deshacer es de esta sesión y de este
     /// aparato. Lo que sí sobrevive es la papelera, que es donde se va a buscar
     /// lo de ayer.
-    private enum Borrado { case tarea(UUID), serie([UUID]), proyecto(UUID), area(UUID) }
+    private enum Borrado {
+        case tarea(UUID), serie([UUID]), proyecto(UUID), area(UUID)
+        /// Una vuelta saltada (`quitarSoloEsta`): cómo estaba y adónde fue.
+        case salto(UUID, dia: Date?, ancla: Date?, pasos: [ChecklistStep], aDia: Date)
+    }
     private var pilaDeBorrados: [Borrado] = []
 
     /// Lo leído de cada archivo en la última carga, por nombre de archivo.
@@ -1064,29 +1068,7 @@ public final class Store {
         // por la mañana, la siguiente pasa a ser la del 16 —otra identidad— y
         // quedaban dos «Revisión diaria» el mismo día.
         guard !items.contains(where: { $0.spawnedFrom == item.id }) else { return }
-        // La cuenta sale de la fecha que tenía y no de hoy, para que una semanal
-        // completada con un día de retraso siga cayendo en su día de la semana.
-        // Y si se trasladó, del día que le tocaba y no del de destino: pasar
-        // el miércoles al jueves no convierte la serie en de los jueves.
-        //
-        // Pero se avanza hasta pasar de hoy. Sin eso, completar una diaria con
-        // tres días de retraso paría una sucesora ya vencida, y habría que
-        // completarla tantas veces como días de retraso llevara solo para
-        // ponerse al día: la app pidiendo cuentas por unos días que ya pasaron.
-        let cal = Calendar.current
-        let hoy = cal.startOfDay(for: momento)
-        var proxima = recurrence.next(after: item.diaDeLaSerie ?? Store.stamped(momento))
-        // El tope corta un bucle infinito si alguna vez `next` no avanzara.
-        var vueltas = 0
-        while cal.startOfDay(for: proxima) <= hoy, vueltas < 5000 {
-            proxima = recurrence.next(after: proxima)
-            vueltas += 1
-        }
-        // Pasado el fin, la última repetición se completa y no nace ninguna más.
-        // Se comprueba después de ponerse al día: una serie que terminó mientras
-        // la tarea estaba atrasada no debe revivir.
-        if let fin = item.recurrenceEnd,
-           cal.startOfDay(for: proxima) > cal.startOfDay(for: fin) { return }
+        guard let proxima = proximaVuelta(de: item, momento: momento) else { return }
 
         // La identidad de la vuelta siguiente **se deriva**, no se sortea: de la
         // tarea que la pare y del día que le toca. Con dos aparatos, cada uno
@@ -1125,6 +1107,98 @@ public final class Store {
         siguiente.position = item.position
         items.append(siguiente)
         persist(siguiente)
+    }
+
+    /// El día de la vuelta que sigue a esta, o `nil` si la serie se acaba aquí
+    /// —no se repite, o la siguiente cae pasado su fin—.
+    public func proximaVuelta(de item: Item, momento: Date = .now) -> Date? {
+        guard let recurrence = item.recurrence else { return nil }
+        // La cuenta sale de la fecha que tenía y no de hoy, para que una semanal
+        // completada con un día de retraso siga cayendo en su día de la semana.
+        // Y si se trasladó, del día que le tocaba y no del de destino: pasar
+        // el miércoles al jueves no convierte la serie en de los jueves.
+        //
+        // Pero se avanza hasta pasar de hoy. Sin eso, completar una diaria con
+        // tres días de retraso paría una sucesora ya vencida, y habría que
+        // completarla tantas veces como días de retraso llevara solo para
+        // ponerse al día: la app pidiendo cuentas por unos días que ya pasaron.
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: momento)
+        var proxima = recurrence.next(after: item.diaDeLaSerie ?? Store.stamped(momento))
+        // El tope corta un bucle infinito si alguna vez `next` no avanzara.
+        var vueltas = 0
+        while cal.startOfDay(for: proxima) <= hoy, vueltas < 5000 {
+            proxima = recurrence.next(after: proxima)
+            vueltas += 1
+        }
+        // Pasado el fin, la última repetición se completa y no nace ninguna más.
+        // Se comprueba después de ponerse al día: una serie que terminó mientras
+        // la tarea estaba atrasada no debe revivir.
+        if let fin = item.recurrenceEnd,
+           cal.startOfDay(for: proxima) > cal.startOfDay(for: fin) { return nil }
+        return proxima
+    }
+
+    /// Si al eliminar hay que preguntar «¿solo esta vez o toda la serie?».
+    /// Solo si se repite y queda algo que elegir: una vuelta sin siguiente es
+    /// la última, y quitarla sola o con la serie es lo mismo.
+    public func preguntarAlEliminar(_ item: Item) -> Bool {
+        guard let actual = items.first(where: { $0.id == item.id }),
+              actual.recurrence != nil else { return false }
+        return actual.isCompleted || proximaVuelta(de: actual) != nil
+    }
+
+    /// Lo que hace cada respuesta, dicho antes de elegir. El mismo texto en el
+    /// Mac y en el teléfono.
+    public func queHaceSoloEsta(_ item: Item) -> String {
+        let actual = items.first { $0.id == item.id } ?? item
+        if actual.isCompleted {
+            return String(localized: "Solo esta vez la quita de Completadas y la serie sigue. Toda la serie quita también lo que queda por hacer; lo ya hecho se queda.",
+                          comment: "Al eliminar una vuelta ya hecha de una tarea repetitiva")
+        }
+        let dia = (proximaVuelta(de: actual) ?? .now).formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return String(localized: "Solo esta vez la pasa a su siguiente día, el \(dia). Toda la serie la quita para siempre; lo ya hecho se queda.",
+                      comment: "Al eliminar una tarea repetitiva; el día es el de la vuelta siguiente, «jueves, 4 de diciembre»")
+    }
+
+    /// Quita **solo esta vuelta** de una repetitiva; la serie sigue.
+    ///
+    /// `delete` acaba la rutina entera, y a veces lo que se quiere es saltarse
+    /// un día: «este miércoles no hay reunión». No se puede hacer borrando
+    /// esta tarea, porque la vuelta siguiente nace al completar esta: borrada,
+    /// ya no nacería ninguna. Así que la tarea **salta a su vuelta siguiente**
+    /// —el mismo día que le tocaría si la completaras ahora— sin pasar por
+    /// Completadas, que es para lo hecho.
+    ///
+    /// Una vuelta ya tachada sí se borra sola: su sucesora ya nació, y quitarla
+    /// del historial no tiene por qué llevarse la rutina.
+    ///
+    /// Si no queda vuelta siguiente —la serie acaba aquí—, saltarla y acabarla
+    /// son lo mismo, y se borra como siempre. Devuelve el día al que saltó.
+    @discardableResult
+    public func quitarSoloEsta(_ item: Item, momento: Date = .now) -> Date? {
+        guard let actual = items.first(where: { $0.id == item.id }) else { return nil }
+        if actual.isCompleted {
+            enterrar(actual.id)
+            pilaDeBorrados.append(.tarea(actual.id))
+            return nil
+        }
+        guard let proxima = proximaVuelta(de: actual, momento: momento) else {
+            delete(actual)
+            return nil
+        }
+        pilaDeBorrados.append(.salto(actual.id, dia: actual.when, ancla: actual.recurrenceAnchor,
+                                     pasos: actual.checklist, aDia: proxima))
+        mutateItem(actual.id) {
+            $0.when = proxima
+            // Cae en el día de su serie: ya no está trasladada.
+            $0.recurrenceAnchor = nil
+            $0.snoozedUntil = nil
+            // Es otra vuelta, y empieza con los pasos sin marcar, como las que
+            // nacen al completar.
+            $0.checklist = $0.checklist.map { ChecklistStep(id: $0.id, title: $0.title) }
+        }
+        return proxima
     }
 
     /// Al descompletar, retira la sucesora que se generó si nadie la ha tocado.
@@ -2055,6 +2129,18 @@ public final class Store {
                 guard let a = areasBorradas.first(where: { $0.id == id }) else { continue }
                 let nombre = a.name.isEmpty ? String(localized: "Sin título", comment: "Área que no tiene nombre") : a.name
                 if restaurarArea(id) { return nombre }
+            case let .salto(id, dia, ancla, pasos, aDia):
+                // Solo si sigue donde saltó y sin hacer: si después la moviste
+                // o la tachaste, devolverla al día de antes desharía eso otro.
+                guard let t = items.first(where: { $0.id == id }), !t.isCompleted,
+                      t.when.map({ Calendar.current.isDate($0, inSameDayAs: aDia) }) == true
+                else { continue }
+                mutateItem(id) {
+                    $0.when = dia
+                    $0.recurrenceAnchor = ancla
+                    $0.checklist = pasos
+                }
+                return t.title.isEmpty ? String(localized: "Sin título", comment: "Tarea que no tiene nombre") : t.title
             }
         }
         return nil

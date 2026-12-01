@@ -6153,3 +6153,125 @@ struct ProyectoNombradoTests {
         #expect(Copias.leer(datos: Data("esto no es una copia".utf8)) == nil)
     }
 }
+
+/// Borrar una repetitiva pregunta si es toda la serie o solo esta vez.
+///
+/// «Solo esta vez» no puede borrar la tarea: la vuelta siguiente nace al
+/// completar esta, y borrada no nacería ninguna. Salta a la vuelta siguiente.
+@MainActor
+struct SoloEstaVezTests {
+    private let cal = Calendar.current
+    private func dia(_ n: Int) -> Date {
+        cal.date(byAdding: .day, value: n, to: cal.startOfDay(for: .now))!
+    }
+
+    private func almacen() -> (Store, URL) {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pauta-solo-esta-\(UUID().uuidString)", isDirectory: true)
+        return (Store(root: dir), dir)
+    }
+
+    private func semanal(_ store: Store, en n: Int = 0) -> Item {
+        let t = store.addItem(title: "Reunión", in: .today)
+        store.schedule(t, to: dia(n))
+        store.setRecurrence(store.items.first { $0.id == t.id }!, to: .semanal)
+        return store.items.first { $0.id == t.id }!
+    }
+
+    @Test func saltaALaSiguienteYLaSerieSigue() throws {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        #expect(store.quitarSoloEsta(t) == dia(7))
+        let ahora = try #require(store.items.first { $0.id == t.id })
+        #expect(ahora.when == dia(7))
+        #expect(ahora.recurrence == .semanal)
+        #expect(!ahora.isCompleted)
+        // No es lo hecho, ni lo borrado.
+        #expect(store.count(for: .completed) == 0)
+        #expect(!store.papeleraLlena)
+        // Y al completarla, la siguiente sigue la cuenta de siempre.
+        store.toggleComplete(ahora)
+        #expect(store.items.first { $0.spawnedFrom == t.id }?.when == dia(14))
+    }
+
+    /// Una vuelta futura salta a la de después, no a la de la semana que viene
+    /// contando desde hoy.
+    @Test func unaFuturaSaltaALaDeDespues() {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store, en: 3)
+        #expect(store.quitarSoloEsta(t) == dia(10))
+    }
+
+    /// Trasladada, salta desde el día que le tocaba: la serie no cambia de día.
+    @Test func trasladadaSaltaDesdeSuDia() throws {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        store.schedule(t, to: dia(1))
+        #expect(store.quitarSoloEsta(store.items.first { $0.id == t.id }!) == dia(7))
+        #expect(store.items.first { $0.id == t.id }?.recurrenceAnchor == nil)
+    }
+
+    @Test func losPasosEmpiezanSinMarcar() throws {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        let paso = try #require(store.addStep(to: t, title: "Orden del día"))
+        store.toggleStep(t, paso.id)
+        store.quitarSoloEsta(store.items.first { $0.id == t.id }!)
+        #expect(store.items.first { $0.id == t.id }?.checklist.map(\.isCompleted) == [false])
+    }
+
+    /// Si era la última de la serie, saltarla es acabarla.
+    @Test func siEraLaUltimaSeBorra() {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        store.setRecurrenceEnd(t, to: dia(3))
+        #expect(store.quitarSoloEsta(store.items.first { $0.id == t.id }!) == nil)
+        #expect(!store.items.contains { $0.id == t.id })
+        #expect(store.papeleraLlena)
+    }
+
+    /// Una ya tachada se quita del historial y la rutina sigue: antes, borrar
+    /// una vuelta vieja se llevaba también la de por hacer.
+    @Test func unaTachadaSeVaSolaYLaSerieSigue() throws {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        store.toggleComplete(t)
+        let siguiente = try #require(store.items.first { $0.spawnedFrom == t.id })
+        store.quitarSoloEsta(store.items.first { $0.id == t.id }!)
+        #expect(!store.items.contains { $0.id == t.id })
+        #expect(store.items.contains { $0.id == siguiente.id && !$0.isCompleted })
+    }
+
+    @Test func deshacerLaDevuelveASuDia() throws {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        store.schedule(t, to: dia(1))
+        let paso = try #require(store.addStep(to: store.items.first { $0.id == t.id }!, title: "Paso"))
+        store.toggleStep(t, paso.id)
+        store.quitarSoloEsta(store.items.first { $0.id == t.id }!)
+        #expect(store.deshacerUltimoBorrado() == "Reunión")
+        let vuelta = try #require(store.items.first { $0.id == t.id })
+        #expect(vuelta.when == dia(1))
+        #expect(vuelta.recurrenceAnchor == dia(0))
+        #expect(vuelta.checklist.map(\.isCompleted) == [true])
+        #expect(!store.hayAlgoQueDeshacer)
+    }
+
+    /// Si después la moviste, `⌘Z` no la devuelve: desharía lo otro.
+    @Test func deshacerNoPisaLoQueHicisteDespues() {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        store.quitarSoloEsta(t)
+        store.schedule(store.items.first { $0.id == t.id }!, to: dia(9))
+        #expect(store.deshacerUltimoBorrado() == nil)
+        #expect(store.items.first { $0.id == t.id }?.when == dia(9))
+    }
+
+    /// Y llega igual al otro aparato: es un cambio de la misma tarea.
+    @Test func persisteEnLaCarpeta() {
+        let (store, dir) = almacen(); defer { try? FileManager.default.removeItem(at: dir) }
+        let t = semanal(store)
+        store.quitarSoloEsta(t)
+        #expect(Store(root: dir).items.first { $0.id == t.id }?.when == dia(7))
+    }
+}

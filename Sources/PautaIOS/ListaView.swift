@@ -36,6 +36,9 @@ struct ListaView: View {
     @State private var vaciando = false
     @State private var eligiendoEmoji = false
     @State private var pegando = false
+    /// La repetitiva que se va a eliminar, esperando a «¿solo esta vez o toda
+    /// la serie?».
+    @State private var serieAEliminar: Item?
 
     /// El emoji de lo que se está viendo, si es un proyecto o un área; `nil` en
     /// las demás listas, que no llevan.
@@ -351,6 +354,7 @@ struct ListaView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .preguntaDeLaSerie($serieAEliminar, store: store)
         }
     }
 
@@ -378,8 +382,14 @@ struct ListaView: View {
             .swipeActions(edge: .trailing) {
                 // En verde —el tinte de la app se come el papel destructivo—
                 // era idéntico al de programar del otro lado.
-                Button("Eliminar", role: .destructive) { store.delete(item) }
-                    .tint(Papel.warning)
+                // Si va a preguntar, sin papel destructivo: con él, iOS empieza
+                // a quitar la fila antes de que salga la pregunta, y la lista
+                // salta. El color es el mismo.
+                let pregunta = store.preguntarAlEliminar(item)
+                Button("Eliminar", role: pregunta ? nil : .destructive) {
+                    if pregunta { serieAEliminar = item } else { store.delete(item) }
+                }
+                .tint(Papel.warning)
             }
             .swipeActions(edge: .leading) {
                 // Aplazar a mano es lo que evita que una tarea se quede

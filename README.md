@@ -998,6 +998,26 @@ heredan el fin — si no, la serie volvería a ser infinita en la segunda vuelta
 Quitar la repetición borra también su fin: un «hasta» sin repetición no significa
 nada.
 
+### Eliminar: solo esta vez o toda la serie
+
+Eliminar una repetitiva **pregunta**, en el Mac y en el teléfono:
+
+- **Toda la serie** acaba la rutina: se van la que tienes delante y las que
+  quedaban por hacer. Lo ya tachado se queda en Completadas.
+- **Solo esta vez** se salta un día —«este miércoles no hay reunión»— y la
+  rutina sigue. La pregunta dice a qué día pasa.
+
+«Solo esta vez» no borra la tarea: la mueve a su vuelta siguiente, la misma que
+nacería si la completaras ahora. Borrarla no serviría, porque la siguiente nace
+al completar esta, y borrada ya no nacería ninguna. Tampoco pasa por
+Completadas, que es para lo hecho. Empieza con los pasos sin marcar, como una
+vuelta nueva, y `⌘Z` la devuelve a su día con sus pasos, salvo que después la
+hayas movido o tachado.
+
+En una vuelta ya tachada, «solo esta vez» la quita del historial y deja viva la
+de por hacer. Y si no queda vuelta siguiente —la serie acaba ahí—, no pregunta:
+quitarla sola o con la serie es lo mismo.
+
 ## Alta rápida
 
 **⌃Espacio** abre una línea para apuntar algo, esté delante lo que esté delante.

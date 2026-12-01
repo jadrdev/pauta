@@ -40,6 +40,7 @@ struct DetalleView: View {
     @State private var eligiendoFotos = false
     @State private var fotos: [PhotosPickerItem] = []
     @State private var vistaPrevia: URL?
+    @State private var serieAEliminar: Item?
 
     private var actual: Item? { store.items.first { $0.id == item.id } }
 
@@ -145,7 +146,11 @@ struct DetalleView: View {
                 seccionDeAdjuntos
                 Section {
                     Button("Eliminar", role: .destructive) {
-                        store.delete(item); cerrar()
+                        if store.preguntarAlEliminar(item) {
+                            serieAEliminar = item
+                        } else {
+                            store.delete(item); cerrar()
+                        }
                     }
                 }
             }
@@ -182,6 +187,7 @@ struct DetalleView: View {
             }
         }
         .quickLookPreview($vistaPrevia)
+        .preguntaDeLaSerie($serieAEliminar, store: store) { cerrar() }
         // En el panel se puede pasar a otra tarea sin tocar «Listo», y lo
         // escrito no puede irse con la ficha.
         .onDisappear { guardar() }

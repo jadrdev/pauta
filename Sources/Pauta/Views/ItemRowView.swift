@@ -93,6 +93,8 @@ struct ItemRowView: View {
     @State private var fechaDesdeMenu = false
     @State private var horaDesdeMenu = false
     @State private var isAdjuntando = false
+    /// Eliminar una repetitiva: ¿toda la serie o solo esta vez?
+    @State private var preguntandoSerie = false
     @FocusState private var titleFocused: Bool
 
     private var isSelected: Bool { nav.selectedItemID == item.id }
@@ -277,12 +279,20 @@ struct ItemRowView: View {
                 }
             }
             Divider()
-            Button("Eliminar", role: .destructive) {
-                // Si la que se va era la abierta, hay que soltar la selección:
-                // si no, queda apuntando a algo que ya no existe.
-                if isSelected { nav.selectedItemID = nil }
+            Button("Eliminar", role: .destructive) { eliminar() }
+        }
+        .confirmationDialog("«\(item.title)» se repite", isPresented: $preguntandoSerie,
+                            titleVisibility: .visible) {
+            Button("Solo esta vez") {
+                soltarSeleccion()
+                store.quitarSoloEsta(item)
+            }
+            Button("Toda la serie", role: .destructive) {
+                soltarSeleccion()
                 store.delete(item)
             }
+        } message: {
+            Text(store.queHaceSoloEsta(item))
         }
         .popover(isPresented: $fechaDesdeMenu, arrowEdge: .bottom) {
             SelectorDeFecha(inicial: item.when ?? Date()) { fecha in
@@ -814,10 +824,27 @@ struct ItemRowView: View {
         .tint(Paper.inkSoft)
     }
 
+    /// Si se repite, pregunta: borrar una rutina entera por quitar un día era
+    /// la única forma, y casi nunca lo que se quería. Si no queda vuelta
+    /// siguiente, no hay nada que elegir.
+    private func eliminar() {
+        if store.preguntarAlEliminar(item) {
+            preguntandoSerie = true
+        } else {
+            soltarSeleccion()
+            store.delete(item)
+        }
+    }
+
+    /// Si la que se va era la abierta, hay que soltar la selección: si no,
+    /// queda apuntando a algo que ya no está en la lista.
+    private func soltarSeleccion() {
+        if isSelected { nav.selectedItemID = nil }
+    }
+
     private var botonEliminar: some View {
         Button {
-            nav.selectedItemID = nil
-            store.delete(item)
+            eliminar()
         } label: {
             // Icono y no texto: con cinco controles en fila, «ELIMINAR»
             // partía la línea en dos. Y una papelera dice «destructivo»

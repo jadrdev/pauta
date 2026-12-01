@@ -10047,6 +10047,74 @@
         }
       }
     },
+    "Solo esta vez" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Només aquesta vegada"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just this once"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo esta vez"
+          }
+        }
+      }
+    },
+    "Solo esta vez la pasa a su siguiente día, el %@. Toda la serie la quita para siempre; lo ya hecho se queda." : {
+      "comment" : "Al eliminar una tarea repetitiva; el día es el de la vuelta siguiente, «jueves, 4 de diciembre»",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Només aquesta vegada la passa al seu dia següent, el %@. Tota la sèrie la treu per sempre; el que ja està fet es queda."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just this once moves it to its next day, %@. The whole series removes it for good; what’s already done stays."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo esta vez la pasa a su siguiente día, el %@. Toda la serie la quita para siempre; lo ya hecho se queda."
+          }
+        }
+      }
+    },
+    "Solo esta vez la quita de Completadas y la serie sigue. Toda la serie quita también lo que queda por hacer; lo ya hecho se queda." : {
+      "comment" : "Al eliminar una vuelta ya hecha de una tarea repetitiva",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Només aquesta vegada la treu de Completades i la sèrie continua. Tota la sèrie treu també el que queda per fer; el que ja està fet es queda."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just this once removes it from Completed and the series goes on. The whole series also removes what’s left to do; what’s already done stays."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo esta vez la quita de Completadas y la serie sigue. Toda la serie quita también lo que queda por hacer; lo ya hecho se queda."
+          }
+        }
+      }
+    },
     "Subirlas a esta cuenta" : {
       "localizations" : {
         "ca" : {
@@ -10125,6 +10193,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Also on your calendar, %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También en tu calendario, %@"
           }
         },
         "es" : {
@@ -10263,6 +10337,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toca «Editar», arriba, y luego «Añadir widget»."
+          }
+        }
+      }
+    },
+    "Toda la serie" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tota la sèrie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The whole series"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toda la serie"
           }
         }
       }
@@ -10590,6 +10686,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "One a day, for the last %lld days, alongside your data in iCloud. Going back to one leaves everything as it was that day; anything added since goes to the Trash, and a backup of right now is saved first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una al día, de los últimos %lld días, junto a tus datos en iCloud. Volver a una deja todo como estaba ese día; lo apuntado después va a la papelera, y antes se guarda una copia de ahora."
           }
         },
         "es" : {
@@ -11731,6 +11833,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%1$@» lleva %2$@ sin fecha"
+          }
+        }
+      }
+    },
+    "«%@» se repite" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» es repeteix"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” repeats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» se repite"
           }
         }
       }
