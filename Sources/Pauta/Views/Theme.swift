@@ -121,3 +121,20 @@ struct BrandMark: View {
         }
     }
 }
+
+extension Image {
+    /// Un icono de Pauta —los `pauta.*` del catálogo `Iconos.xcassets`,
+    /// dibujados en `tools/iconos.swift`— o uno del sistema.
+    init(icono: String) {
+        if icono.hasPrefix("pauta.") { self.init(icono) } else { self.init(systemName: icono) }
+    }
+}
+
+extension View {
+    /// Los iconos propios tienen dos capas: el trazo y el detalle. Esto pinta
+    /// cada una de su color; en los del sistema de una capa solo cuenta el
+    /// primero.
+    func dosTintas(_ trazo: Color, _ detalle: Color) -> some View {
+        symbolRenderingMode(.palette).foregroundStyle(trazo, detalle)
+    }
+}

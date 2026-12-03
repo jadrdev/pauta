@@ -832,6 +832,25 @@ public enum Perspective: Hashable, CaseIterable {
         }
     }
 
+    /// El icono propio de la lista (`tools/iconos.swift`), o uno del sistema
+    /// donde Pauta no tiene propio. Los propios empiezan por `pauta.` y van en
+    /// el catálogo `Iconos.xcassets` de cada paquete; se piden con
+    /// `Image(icono:)`, que distingue unos de otros.
+    public var icono: String {
+        switch self {
+        case .inbox: "pauta.bandeja"
+        case .today: "pauta.hoy"
+        case .upcoming: "pauta.proximamente"
+        case .anytime: "pauta.cualquiermomento"
+        case .someday: "pauta.algundia"
+        case .completed: "pauta.completadas"
+        case .project: "circle.dotted"
+        case .area: "pauta.areas"
+        case .tag: "pauta.etiqueta"
+        case .papelera: "pauta.papelera"
+        }
+    }
+
     /// Dónde tiene sentido crear una tarea. En «Completadas» nacería ya hecha;
     /// en un área no habría a qué proyecto colgarla, porque lo que un área
     /// agrupa son proyectos.

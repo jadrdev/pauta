@@ -359,9 +359,11 @@ private struct SidebarRow: View {
                     .font(.system(size: 12))
                     .frame(width: 17, alignment: .center)
             } else {
-                Image(systemName: perspective.symbol)
+                // Los propios en dos tintas: el trazo como antes —más tenue
+                // que la etiqueta— y el detalle en el verde de la app.
+                Image(icono: perspective.icono)
                     .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(isSelected ? Paper.accentInk : Paper.inkFaint)
+                    .dosTintas(isSelected ? Paper.accentInk : Paper.inkFaint, Paper.accent)
                     .frame(width: 17, alignment: .center)
             }
             Text(label)

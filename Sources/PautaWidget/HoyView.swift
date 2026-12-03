@@ -64,7 +64,7 @@ private struct Tarjeta: View {
         .overlay(alignment: .bottomTrailing) {
             if !pequeno && !vistazo.vacio {
                 Link(destination: Enlaces.url(.apuntar)) {
-                    Image(systemName: "plus.circle.fill")
+                    Image(icono: "pauta.nueva")
                         .font(.system(size: 21))
                         .foregroundStyle(Papel.accentInk)
                         .frame(width: 30, height: 26, alignment: .bottomTrailing)
@@ -86,9 +86,9 @@ private struct Tarjeta: View {
         // Con el icono de Hoy de la barra de la app: así se sabe qué lista es
         // aunque haya otro widget de Pauta al lado.
         let titular = HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Image(systemName: Perspective.today.symbol)
+            Image(icono: Perspective.today.icono)
                 .font(.system(size: pequeno ? 12.5 : 13.5, weight: .semibold))
-                .foregroundStyle(Papel.accentInk)
+                .dosTintas(Papel.ink, Papel.accent)
             Text(vistazo.titular)
                 .font(.system(size: pequeno ? 15 : 16, weight: .semibold))
                 .foregroundStyle(Papel.ink)

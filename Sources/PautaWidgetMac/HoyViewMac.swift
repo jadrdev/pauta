@@ -30,7 +30,7 @@ struct HoyViewMac: View {
         .overlay(alignment: .bottomTrailing) {
             if !pequeno, let vistazo, !vistazo.vacio {
                 Link(destination: Enlaces.url(.apuntar)) {
-                    Image(systemName: "plus.circle.fill")
+                    Image(icono: "pauta.nueva")
                         .font(.system(size: 19))
                         .foregroundStyle(Paper.accentInk)
                 }
@@ -66,9 +66,9 @@ struct HoyViewMac: View {
         // Con el icono de Hoy de la barra lateral: así se sabe qué lista es
         // aunque haya otro widget de Pauta al lado.
         let titular = HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Image(systemName: Perspective.today.symbol)
+            Image(icono: Perspective.today.icono)
                 .font(.system(size: pequeno ? 12.5 : 13.5, weight: .semibold))
-                .foregroundStyle(Paper.accentInk)
+                .dosTintas(Paper.ink, Paper.accent)
             Text(v.titular)
                 .font(.system(size: pequeno ? 15 : 16, weight: .semibold))
                 .foregroundStyle(Paper.ink)

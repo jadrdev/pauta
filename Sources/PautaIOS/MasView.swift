@@ -70,9 +70,9 @@ struct MasView: View {
         NavigationStack {
             List {
                 Section("LISTAS") {
-                    fila(.anytime, "list.bullet")
-                    fila(.someday, "shippingbox")
-                    fila(.completed, "checkmark.circle")
+                    fila(.anytime, Perspective.anytime.icono)
+                    fila(.someday, Perspective.someday.icono)
+                    fila(.completed, Perspective.completed.icono)
                 }
                 if !store.areas.isEmpty || !store.projects.isEmpty {
                     Section("PROYECTOS") {
@@ -113,7 +113,11 @@ struct MasView: View {
                             NavigationLink {
                                 ListaView(perspectiva: .tag(tag), empujada: true)
                             } label: {
-                                Label(tag, systemImage: "tag")
+                                Label {
+                                    Text(tag)
+                                } icon: {
+                                    Image(icono: Perspective.tag(tag).icono).dosTintas(Papel.ink, Papel.accent)
+                                }
                             }
                         }
                     }
@@ -126,7 +130,11 @@ struct MasView: View {
                         NavigationLink {
                             PapeleraView()
                         } label: {
-                            Label("Papelera", systemImage: "trash")
+                            Label {
+                                Text("Papelera")
+                            } icon: {
+                                Image(icono: Perspective.papelera.icono).dosTintas(Papel.ink, Papel.accent)
+                            }
                         }
                     }
                 }
@@ -138,11 +146,11 @@ struct MasView: View {
                 Section {
                     Button { enAjustes = true } label: {
                         // El texto en tinta, como las demás filas; el icono
-                        // con el color de la app, como los suyos.
+                        // en dos tintas, como los suyos.
                         Label {
                             Text("Ajustes").foregroundStyle(Papel.ink)
                         } icon: {
-                            Image(systemName: "gearshape")
+                            Image(icono: "pauta.ajustes").dosTintas(Papel.ink, Papel.accent)
                         }
                     }
                 }
@@ -229,7 +237,11 @@ struct MasView: View {
             ListaView(perspectiva: perspectiva, empujada: true)
         } label: {
             HStack {
-                Label(store.title(for: perspectiva), systemImage: icono)
+                Label {
+                    Text(store.title(for: perspectiva))
+                } icon: {
+                    Image(icono: icono).dosTintas(Papel.ink, Papel.accent)
+                }
                 Spacer()
                 let n = store.count(for: perspectiva)
                 if n > 0 {

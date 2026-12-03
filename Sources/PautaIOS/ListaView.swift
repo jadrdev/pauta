@@ -524,7 +524,7 @@ struct VacioView: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            Image(systemName: icono)
+            Image(icono: icono)
                 .font(.system(size: 30, weight: .light))
                 .foregroundStyle(Papel.hairline)
             Text(texto)
@@ -536,15 +536,8 @@ struct VacioView: View {
         .padding(.horizontal, 40)
     }
 
-    private var icono: String {
-        switch perspectiva {
-        case .today: "sun.max"
-        case .upcoming: "calendar"
-        case .inbox: "tray"
-        case .completed: "checkmark.circle"
-        default: "list.bullet"
-        }
-    }
+    /// El de la lista, el mismo que en la barra de pestañas y en «Más».
+    private var icono: String { perspectiva.icono }
 
     private var texto: String {
         if estrenando { return String(localized: "Todavía no hay nada. Pulsa + y apunta lo primero.") }

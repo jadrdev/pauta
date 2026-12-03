@@ -54,6 +54,9 @@ targets:
       - path: Resources/idiomas/InfoPlist.xcstrings
       - path: Resources/idiomas/AppShortcuts.xcstrings
       - Resources/ios/Assets.xcassets
+      # Los iconos propios (tools/iconos.swift), en las cuatro: la app y el
+      # widget de cada sistema los piden por nombre a su propio paquete.
+      - Resources/iconos/Iconos.xcassets
       # El manifiesto de privacidad, que App Store Connect exige: el mismo
       # archivo en los cuatro paquetes que suben, porque declara lo del núcleo.
       - path: Resources/privacidad/PrivacyInfo.xcprivacy
@@ -149,6 +152,7 @@ targets:
     sources:
       - Sources/PautaWidget
       - path: Resources/idiomas/Localizable.xcstrings
+      - Resources/iconos/Iconos.xcassets
       # La paleta y las versalitas del teléfono, compartidas y no copiadas: un
       # widget que no se parece a su app parece de otra app.
       - path: Sources/PautaIOS/Tema.swift
@@ -252,6 +256,7 @@ targets:
         buildPhase: resources
       - path: Resources/monogram-ink.png
         buildPhase: resources
+      - Resources/iconos/Iconos.xcassets
       # El idioma no es decoración: AppKit localiza sus propios menús según los
       # idiomas que declara el bundle, y sin ninguno los deja en inglés dentro
       # de una app escrita entera en español. Los catálogos crean `es.lproj`,
@@ -340,6 +345,7 @@ targets:
     sources:
       - Sources/PautaWidgetMac
       - path: Resources/idiomas/Localizable.xcstrings
+      - Resources/iconos/Iconos.xcassets
       # El tema del Mac, compartido y no copiado.
       - path: Sources/Pauta/Views/Theme.swift
     dependencies:

@@ -58,9 +58,9 @@ struct ProximoView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: pequeno ? 7 : 8) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Image(systemName: Perspective.upcoming.symbol)
+                Image(icono: Perspective.upcoming.icono)
                     .font(.system(size: pequeno ? 12.5 : 13.5, weight: .semibold))
-                    .foregroundStyle(Papel.accentInk)
+                    .dosTintas(Papel.ink, Papel.accent)
                 Text("Próximamente")
                     .font(.system(size: pequeno ? 15 : 16, weight: .semibold))
                     .foregroundStyle(Papel.ink)

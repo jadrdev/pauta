@@ -95,16 +95,16 @@ struct RaizView: View {
     var body: some View {
         TabView(selection: $pestana) {
             ListaView(perspectiva: .today, pidenApuntar: pulsoApuntar)
-                .tabItem { Label("Hoy", systemImage: "sun.max") }
+                .tabItem { Label("Hoy", image: "pauta.hoy") }
                 .tag(Pestana.hoy)
             ListaView(perspectiva: .upcoming)
-                .tabItem { Label("Próximamente", systemImage: "calendar") }
+                .tabItem { Label("Próximamente", image: "pauta.proximamente") }
                 .tag(Pestana.proximamente)
             ListaView(perspectiva: .inbox)
-                .tabItem { Label("Bandeja", systemImage: "tray") }
+                .tabItem { Label("Bandeja", image: "pauta.bandeja") }
                 .tag(Pestana.bandeja)
             MasView()
-                .tabItem { Label("Más", systemImage: "ellipsis") }
+                .tabItem { Label("Más", image: "pauta.mas") }
                 .tag(Pestana.mas)
         }
         // La tarea del enlace se abre **aquí arriba** y no dentro de la lista:

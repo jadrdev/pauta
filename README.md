@@ -1732,6 +1732,28 @@ AA (≥ 4.5) sobre los cuatro fondos. Si cambias un fondo, recalcúlalos.
 
 ## Iconos
 
+### Los iconos de las listas
+
+Los iconos de Hoy, Próximamente, la bandeja y las demás listas son **propios**:
+trazo en tinta y un detalle en el verde de la app —el disco del sol, los días
+del calendario, el borde de la bandeja, las marcas de la lista—. Parten de unos
+dibujos del autor y están redibujados como símbolos de SF Symbols de dos capas,
+así que se comportan como los del sistema: escalan con el texto, pasan a blanco
+en modo oscuro y valen en los widgets.
+
+Se generan con `swift tools/iconos.swift`, que dibuja cada uno en código sobre
+una rejilla de 24 y rehace `Resources/iconos/Iconos.xcassets`. Cada lista dice
+el suyo (`Perspective.icono`) y la interfaz los pide con `Image(icono:)` y los
+pinta con `.dosTintas(trazo, detalle)`. En la barra de pestañas del iPhone salen
+de un solo color, porque así pinta iOS esa barra; la forma es la misma.
+
+Dos cosas que costaron una tarde: la plantilla tiene que declarar su versión en
+un texto con `id="template-version"` —sin él, actool la toma por una antigua sin
+capas y todo sale de un color—, y tiene que traer las tres variantes, pequeña,
+mediana y grande: con solo la mediana compila sin quejarse, pero SwiftUI no
+encuentra el icono donde pide otra, como en las filas de una lista.
+
+
 `tools/make-icon.py` compone los `.icns` desde `Resources/monogram*.png`:
 
 | Variante | Qué es |
