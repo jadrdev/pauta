@@ -3932,6 +3932,28 @@
         }
       }
     },
+    "De día" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De dia"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daytime"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De día"
+          }
+        }
+      }
+    },
     "Decidir una por una qué hacer con lo que hay en la bandeja" : {
       "localizations" : {
         "ca" : {
@@ -4459,6 +4481,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "EN LA PANTALLA DE INICIO"
+          }
+        }
+      }
+    },
+    "ESTA NOCHE" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AQUESTA NIT"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "THIS EVENING"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ESTA NOCHE"
           }
         }
       }
@@ -5171,6 +5215,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espacio"
+          }
+        }
+      }
+    },
+    "Esta noche" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta nit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Evening"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta noche"
           }
         }
       }
@@ -7282,6 +7348,28 @@
         }
       }
     },
+    "Noche" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noche"
+          }
+        }
+      }
+    },
     "Nombre" : {
       "localizations" : {
         "ca" : {
@@ -8054,6 +8142,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para que Hoy sea el día entero y no solo tus tareas."
+          }
+        }
+      }
+    },
+    "Pasar al día" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passar al dia"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Daytime"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasar al día"
           }
         }
       }

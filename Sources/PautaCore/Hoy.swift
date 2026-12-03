@@ -120,6 +120,25 @@ public enum Hoy {
         return salida
     }
 
+    /// El tramo sin hora de Hoy, partido en lo del día y lo de la noche.
+    ///
+    /// Lo de la noche va aparte y al final, sin agrupar por proyecto: son pocas
+    /// cosas, y lo que dicen es «después», no «de qué».
+    public static func partirNoche(_ sinHora: [Item], momento: Date = .now)
+    -> (dia: [Item], noche: [Item]) {
+        let noche = sinHora.filter { $0.esDeNoche(momento) }
+        let ids = Set(noche.map(\.id))
+        return (sinHora.filter { !ids.contains($0.id) }, noche)
+    }
+
+    /// Lo tachado hoy que era **del día**: lo de la noche no cuenta en los
+    /// proyectos de arriba, porque tampoco estaba en ellos.
+    public static func hechasDeDia(_ hechas: [Item], momento: Date = .now) -> [Item] {
+        hechas.filter { tarea in
+            tarea.nocheDel.map { Calendar.current.isDate($0, inSameDayAs: momento) } != true
+        }
+    }
+
     /// Lo pendiente en el orden en que venía; lo hecho, debajo y por hora de
     /// tachado. Lo que queda por hacer es lo que se mira.
     private static func grupo(_ id: UUID, _ tareas: [Item]) -> GrupoDeProyecto {

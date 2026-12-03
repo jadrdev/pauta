@@ -1213,6 +1213,24 @@ public final class Store {
         return proxima
     }
 
+    /// Pone la tarea en la noche de hoy, o la devuelve al día.
+    ///
+    /// Ponerla en la noche la trae a hoy si era de otro día —una atrasada, por
+    /// ejemplo—: la noche es solo la de hoy. Lo que tiene hora no se toca: la
+    /// hora ya dice cuándo, y la interfaz no lo ofrece.
+    public func ponerEstaNoche(_ item: Item, _ deNoche: Bool, momento: Date = .now) {
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: momento)
+        mutateItem(item.id) {
+            guard deNoche else { $0.nocheDel = nil; return }
+            guard $0.timeOfDay == nil, !$0.isCompleted else { return }
+            if $0.when.map({ cal.isDate($0, inSameDayAs: hoy) }) != true { $0.ponerDia(hoy) }
+            $0.isSomeday = false
+            $0.snoozedUntil = nil
+            $0.nocheDel = hoy
+        }
+    }
+
     /// Si al eliminar hay que preguntar «¿solo esta vez o toda la serie?».
     /// Solo si se repite y queda algo que elegir: una vuelta sin siguiente es
     /// la última, y quitarla sola o con la serie es lo mismo.
@@ -1385,6 +1403,8 @@ public final class Store {
     public func setTime(_ item: Item, to minutes: Int?, margenInicial: Int = 0) {
         mutateItem(item.id) {
             $0.timeOfDay = minutes.map { max(0, min(24 * 60 - 1, $0)) }
+            // Con hora ya no es «esta noche»: es a esa hora.
+            if minutes != nil { $0.nocheDel = nil }
             if minutes != nil, $0.when == nil {
                 $0.when = Calendar.current.startOfDay(for: .now)
                 $0.isSomeday = false

@@ -6374,3 +6374,94 @@ struct VueltasPrevistasTests {
         #expect(store.count(for: .upcoming) == 2)
     }
 }
+
+/// «Esta noche» en Hoy, como en Things: lo de después, sin hora fija.
+@MainActor
+struct EstaNocheTests {
+    private let cal = Calendar.current
+    private func dia(_ n: Int) -> Date {
+        cal.date(byAdding: .day, value: n, to: cal.startOfDay(for: .now))!
+    }
+    private func tarea(_ store: Store, en n: Int = 0, _ titulo: String = "Leer") -> Item {
+        let t = store.addItem(title: titulo, in: .today)
+        store.schedule(t, to: dia(n))
+        return store.items.first { $0.id == t.id }!
+    }
+    private func actual(_ store: Store, _ t: Item) -> Item { store.items.first { $0.id == t.id }! }
+
+    @Test func vaALaNocheYVuelveAlDia() {
+        let store = Store(inMemory: true)
+        let t = tarea(store)
+        store.ponerEstaNoche(t, true)
+        #expect(actual(store, t).esDeNoche())
+        let partes = Hoy.partirNoche(store.items(for: .today))
+        #expect(partes.noche.map(\.id) == [t.id])
+        #expect(partes.dia.isEmpty)
+        store.ponerEstaNoche(t, false)
+        #expect(!actual(store, t).esDeNoche())
+        // Sigue en Hoy: solo cambia de mitad.
+        #expect(store.items(for: .today).map(\.id) == [t.id])
+    }
+
+    /// Una atrasada puesta en la noche pasa a hoy.
+    @Test func unaAtrasadaVieneAHoy() {
+        let store = Store(inMemory: true)
+        let t = tarea(store, en: -2)
+        store.ponerEstaNoche(t, true)
+        #expect(actual(store, t).when == dia(0))
+        #expect(actual(store, t).esDeNoche())
+    }
+
+    /// Solo vale para ese día: mañana es una atrasada más.
+    @Test func mañanaYaNoEsDeNoche() {
+        let store = Store(inMemory: true)
+        let t = tarea(store)
+        store.ponerEstaNoche(t, true)
+        let mañana = dia(1).addingTimeInterval(9 * 3600)
+        #expect(!actual(store, t).esDeNoche(mañana))
+        #expect(Hoy.partirNoche([actual(store, t)], momento: mañana).noche.isEmpty)
+    }
+
+    /// Llevarla a otro día o ponerle hora le quita la noche; traerla a hoy no.
+    @Test func moverlaOPonerleHora() {
+        let store = Store(inMemory: true)
+        let a = tarea(store, "A"), b = tarea(store, "B"), c = tarea(store, "C")
+        for t in [a, b, c] { store.ponerEstaNoche(t, true) }
+        store.schedule(a, to: dia(1))
+        store.setTime(b, to: 21 * 60)
+        store.schedule(c, to: .now)
+        #expect(actual(store, a).nocheDel == nil)
+        #expect(actual(store, b).nocheDel == nil)
+        #expect(actual(store, c).esDeNoche())
+    }
+
+    /// Lo que tiene hora no va a la noche: la hora manda.
+    @Test func conHoraNo() {
+        let store = Store(inMemory: true)
+        let t = tarea(store)
+        store.setTime(t, to: 20 * 60)
+        store.ponerEstaNoche(actual(store, t), true)
+        #expect(!actual(store, t).esDeNoche())
+        #expect(actual(store, t).nocheDel == nil)
+    }
+
+    /// Viaja con la tarea: se guarda y se lee.
+    @Test func seGuarda() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pauta-noche-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = Store(root: dir)
+        let t = tarea(store)
+        store.ponerEstaNoche(t, true)
+        #expect(Store(root: dir).items.first { $0.id == t.id }?.esDeNoche() == true)
+    }
+
+    /// Lo tachado de la noche no cuenta en los proyectos del día.
+    @Test func lasHechasDeLaNocheNoCuentanArriba() {
+        let store = Store(inMemory: true)
+        let t = tarea(store)
+        store.ponerEstaNoche(t, true)
+        store.toggleComplete(actual(store, t))
+        #expect(Hoy.hechasDeDia(store.hechasHoy).isEmpty)
+    }
+}

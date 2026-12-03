@@ -246,6 +246,15 @@ struct ItemRowView: View {
             // Cualquier otro día y la hora, sin tener que abrir la fila: el
             // menú solo llegaba a mañana, y para el jueves había que desplegar.
             Button("Otra fecha…") { fechaDesdeMenu = true }
+            // La mitad de la noche de Hoy: solo para lo que no tiene hora, que
+            // la hora ya dice cuándo.
+            if !item.isCompleted, item.timeOfDay == nil {
+                if item.esDeNoche() {
+                    Button("Pasar al día") { store.ponerEstaNoche(item, false) }
+                } else {
+                    Button("Esta noche") { store.ponerEstaNoche(item, true) }
+                }
+            }
             Menu("Hora") {
                 ForEach([8 * 60, 9 * 60, 12 * 60, 15 * 60, 18 * 60, 21 * 60], id: \.self) { m in
                     Button(Self.hora(m)) {

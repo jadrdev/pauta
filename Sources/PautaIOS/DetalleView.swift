@@ -57,6 +57,14 @@ struct DetalleView: View {
                 seccionDePasos
                 Section("CUÁNDO") {
                     Button("Hoy") { conFecha(.now) }
+                    // La mitad de la noche de Hoy, para lo que no tiene hora.
+                    if let copia = actual, !copia.isCompleted, copia.timeOfDay == nil {
+                        if copia.esDeNoche() {
+                            Button("Pasar al día") { guardar(); store.ponerEstaNoche(copia, false) }
+                        } else {
+                            Button("Esta noche") { guardar(); store.ponerEstaNoche(copia, true); cerrar() }
+                        }
+                    }
                     Button("Mañana") {
                         conFecha(Calendar.current.date(byAdding: .day, value: 1, to: .now))
                     }

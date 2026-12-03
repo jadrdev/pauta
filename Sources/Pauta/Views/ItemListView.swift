@@ -122,8 +122,10 @@ struct ItemListView: View {
                                 ItemRowView(item: item, evento: evento)
                             }
                         }
-                        ForEach(Hoy.bloques(sinHora: dia.sinHora,
-                                            hechasHoy: store.hechasHoy)) { bloque in
+                        // La noche va aparte y al final (`Hoy.partirNoche`).
+                        let partes = Hoy.partirNoche(dia.sinHora)
+                        ForEach(Hoy.bloques(sinHora: partes.dia,
+                                            hechasHoy: Hoy.hechasDeDia(store.hechasHoy))) { bloque in
                             switch bloque {
                             case .suelta(let item):
                                 ItemRowView(item: item)
@@ -141,6 +143,10 @@ struct ItemListView: View {
                                     }
                                 }
                             }
+                        }
+                        if !partes.noche.isEmpty {
+                            CabeceraDeLaNoche()
+                            ForEach(partes.noche) { ItemRowView(item: $0) }
                         }
                     } else {
                         ForEach(items) { item in
@@ -524,6 +530,21 @@ struct ItemListView: View {
 /// encima manda la tarea a ese día, la primera. Sin ella, cambiar de día
 /// arrastrando obligaría a acertar sobre una fila concreta, y al primer día de
 /// la lista no se llegaría nunca por arriba.
+/// «Esta noche», al final de Hoy: lo de después, sin hora fija.
+private struct CabeceraDeLaNoche: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "moon.stars")
+                .font(.system(size: 10.5, weight: .medium))
+            Text("ESTA NOCHE").rubricStyle()
+        }
+        .foregroundStyle(Paper.inkSoft)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 22)
+        .padding(.bottom, 6)
+    }
+}
+
 private struct DayHeader: View {
     @Environment(Store.self) private var store
     let label: String

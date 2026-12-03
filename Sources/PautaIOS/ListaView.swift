@@ -319,8 +319,10 @@ struct ListaView: View {
                         case .juntos(let evento, let item): filaDeTarea(item, evento: evento)
                         }
                     }
-                    ForEach(Hoy.bloques(sinHora: dia.sinHora,
-                                        hechasHoy: store.hechasHoy)) { bloque in
+                    // La noche va aparte y al final, como en el Mac.
+                    let partes = Hoy.partirNoche(dia.sinHora)
+                    ForEach(Hoy.bloques(sinHora: partes.dia,
+                                        hechasHoy: Hoy.hechasDeDia(store.hechasHoy))) { bloque in
                         switch bloque {
                         case .suelta(let item):
                             filaDeTarea(item)
@@ -341,6 +343,17 @@ struct ListaView: View {
                                 }
                             }
                         }
+                    }
+                    if !partes.noche.isEmpty {
+                        HStack(spacing: 6) {
+                            Image(systemName: "moon.stars").font(.system(size: 11, weight: .medium))
+                            Text("ESTA NOCHE").rubrica()
+                        }
+                        .foregroundStyle(Papel.inkSoft)
+                        .listRowBackground(Papel.bg)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 20, leading: 16, bottom: 4, trailing: 16))
+                        ForEach(partes.noche) { filaDeTarea($0) }
                     }
                 } else if case .upcoming = perspectiva {
                     // Por días, y detrás de las tareas de cada día las vueltas
@@ -412,8 +425,20 @@ struct ListaView: View {
             .swipeActions(edge: .leading) {
                 // Aplazar a mano es lo que evita que una tarea se quede
                 // mirándote todo el día sin poder tocarla.
-                Button("Hoy") { store.schedule(item, to: .now) }
-                    .tint(Papel.accentInk)
+                // En Hoy, lo de hoy sin hora va y viene de la noche; en las
+                // demás listas, a hoy, como siempre.
+                if case .today = perspectiva, item.isToday, item.timeOfDay == nil {
+                    if item.esDeNoche() {
+                        Button("De día") { store.ponerEstaNoche(item, false) }
+                            .tint(Papel.accentInk)
+                    } else {
+                        Button("Noche") { store.ponerEstaNoche(item, true) }
+                            .tint(Papel.inkSoft)
+                    }
+                } else {
+                    Button("Hoy") { store.schedule(item, to: .now) }
+                        .tint(Papel.accentInk)
+                }
             }
     }
 

@@ -154,6 +154,14 @@ public struct Item: Identifiable, Codable, Hashable {
     /// volver el miércoles siguiente, no el jueves. La cuenta de la siguiente
     /// sale de aquí cuando lo hay, y de `when` cuando no. `nil` = está en su día.
     public var recurrenceAnchor: Date?
+    /// El día en que la pusiste para **esta noche**, si la pusiste.
+    ///
+    /// Hoy tiene dos mitades, como en Things: lo del día y lo de la noche.
+    /// Entre «hoy» y «a las 21:00» faltaba un término medio para lo que se hace
+    /// al volver a casa pero no a una hora fija. Se guarda el día y no un sí o
+    /// un no porque solo vale para ese día: si no se hizo, mañana vuelve a Hoy
+    /// como cualquier atrasada, no se queda en la noche para siempre.
+    public var nocheDel: Date?
     /// Si esta tarea nació al completarse otra repetitiva, cuál era.
     ///
     /// Sirve para deshacer: si descompletas la original, la sucesora que generó
@@ -242,6 +250,7 @@ public struct Item: Identifiable, Codable, Hashable {
         recurrence  = try c.decodeIfPresent(Recurrence.self, forKey: .recurrence)
         recurrenceEnd = try c.decodeIfPresent(Date.self, forKey: .recurrenceEnd)
         recurrenceAnchor = try c.decodeIfPresent(Date.self, forKey: .recurrenceAnchor)
+        nocheDel    = try c.decodeIfPresent(Date.self,   forKey: .nocheDel)
         spawnedFrom = try c.decodeIfPresent(UUID.self,   forKey: .spawnedFrom)
         adjuntos    = try c.decodeIfPresent([Adjunto].self, forKey: .adjuntos) ?? []
     }
@@ -370,6 +379,17 @@ public struct Item: Identifiable, Codable, Hashable {
            calendar.isDate(ancla, inSameDayAs: dia) {
             recurrenceAnchor = nil
         }
+        // La noche es de un día: llevarla a otro se la quita.
+        if let noche = nocheDel, dia.map({ calendar.isDate($0, inSameDayAs: noche) }) != true {
+            nocheDel = nil
+        }
+    }
+
+    /// Si está en la noche de hoy. Lo que tiene hora no: la hora ya dice
+    /// cuándo, y manda.
+    public func esDeNoche(_ momento: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard timeOfDay == nil, !isCompleted, let nocheDel else { return false }
+        return calendar.isDate(nocheDel, inSameDayAs: momento)
     }
 
     /// El día desde el que se cuenta la siguiente vuelta.
