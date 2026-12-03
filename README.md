@@ -998,6 +998,24 @@ heredan el fin — si no, la serie volvería a ser infinita en la segunda vuelta
 Quitar la repetición borra también su fin: un «hasta» sin repetición no significa
 nada.
 
+### Las próximas vueltas, en Próximamente
+
+Una repetitiva es **una sola tarea viva**: la siguiente nace al completar esta.
+Por eso `Próximamente` enseñaba cada rutina una vez y la semana parecía más
+vacía de lo que iba a estar. Ahora enseña también las vueltas que vendrán en
+las **dos semanas** siguientes, detrás de las tareas de cada día, con un círculo
+de puntos y en gris. Es lo que hace Things.
+
+No son tareas: no se tachan, no se mueven y no se guardan. Se calculan con la
+misma cuenta que usa la app al completar —desde el día de la serie, después de
+hoy, sin pasar del fin—, así que lo que se ve es lo que va a nacer. Tocar una
+abre la tarea viva de la serie, que es donde se cambia la rutina. Guardarlas de
+verdad obligaría a cada aparato a crearlas por su lado y a la sincronía a
+casarlas; calculadas, no hay nada que sincronizar.
+
+Dos semanas y no más: una diaria llenaría la lista de copias de sí misma y
+taparía lo demás.
+
 ### Eliminar: solo esta vez o toda la serie
 
 Eliminar una repetitiva **pregunta**, en el Mac y en el teléfono:

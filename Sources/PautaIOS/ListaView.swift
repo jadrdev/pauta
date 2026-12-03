@@ -51,6 +51,12 @@ struct ListaView: View {
     }
 
     private var items: [Item] { store.items(for: perspectiva) }
+    /// Las vueltas de las repetitivas que aún no existen. Solo en
+    /// `Próximamente`: es donde se planifica la semana.
+    private var previstas: [VueltaPrevista] {
+        if case .upcoming = perspectiva { return store.vueltasPrevistas() }
+        return []
+    }
     private var pliegue: Pliegue { Pliegue.shared }
 
     /// Los eventos solo salen en Hoy: en las demás listas no hay día que llenar.
@@ -261,7 +267,7 @@ struct ListaView: View {
     }
 
     @ViewBuilder private var contenido: some View {
-        if items.isEmpty && eventos.isEmpty {
+        if items.isEmpty && eventos.isEmpty && previstas.isEmpty {
             // Centrado a mano y no con la altura infinita del vacío: `VacioView`
             // pedía todo el espacio y empujaba la tarjeta fuera de la pantalla
             // —se dibujaba, pero no se veía—.
@@ -334,6 +340,18 @@ struct ListaView: View {
                                     filaDeTarea(tarea, enGrupo: true)
                                 }
                             }
+                        }
+                    }
+                } else if case .upcoming = perspectiva {
+                    // Por días, y detrás de las tareas de cada día las vueltas
+                    // de las repetitivas que aún no existen, como en el Mac.
+                    ForEach(store.proximamentePorDia()) { dia in
+                        ForEach(dia.tareas) { filaDeTarea($0) }
+                        ForEach(dia.previstas) { vuelta in
+                            VueltaPrevistaFila(vuelta: vuelta) { abierta = vuelta.tarea }
+                                .listRowBackground(Papel.bg)
+                                .listRowInsets(EdgeInsets(top: 9, leading: 16, bottom: 9, trailing: 16))
+                                .listRowSeparatorTint(Papel.hairline)
                         }
                     }
                 } else {

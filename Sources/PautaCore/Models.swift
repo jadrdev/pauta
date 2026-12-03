@@ -837,3 +837,30 @@ public struct BorradaEnPapelera: Identifiable {
     public let vueltas: Int
     public var id: UUID { tarea.id }
 }
+
+// MARK: - Vueltas previstas
+
+/// Una vuelta de una repetitiva que todavía no existe: nacerá al completar la
+/// anterior. Solo para enseñarla en `Próximamente` (`Store.vueltasPrevistas`).
+public struct VueltaPrevista: Identifiable, Hashable {
+    /// La tarea viva de la serie, de la que se copia lo que se enseña.
+    public let tarea: Item
+    /// El día que le tocará.
+    public let dia: Date
+
+    public init(tarea: Item, dia: Date) {
+        self.tarea = tarea
+        self.dia = dia
+    }
+
+    /// Estable mientras la serie no cambie: la tarea y el día.
+    public var id: String { "\(tarea.id.uuidString)-\(Int(dia.timeIntervalSinceReferenceDate))" }
+}
+
+/// Un día de `Próximamente`: sus tareas y, detrás, las vueltas previstas.
+public struct DiaDeProximamente: Identifiable {
+    public let dia: Date
+    public var tareas: [Item]
+    public var previstas: [VueltaPrevista]
+    public var id: Date { dia }
+}

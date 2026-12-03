@@ -70,6 +70,13 @@ struct ItemListView: View {
         }
     }
 
+    /// En `Próximamente` puede no haber tareas y sí vueltas previstas de las
+    /// repetitivas de hoy: entonces no está vacía.
+    private var hayVueltasPrevistas: Bool {
+        guard case .upcoming = nav.perspective else { return false }
+        return !store.vueltasPrevistas().isEmpty
+    }
+
     private var lista: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -82,15 +89,19 @@ struct ItemListView: View {
                 if AvisoEstado.shared.mudos { avisosMudos }
                 invitacionAlCalendario
 
-                if items.isEmpty && eventosDeHoy.isEmpty && !nav.isAddingItem {
+                if items.isEmpty && eventosDeHoy.isEmpty && !nav.isAddingItem && !hayVueltasPrevistas {
                     emptyState.padding(.top, 26).padding(.bottom, 10)
                 }
 
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if case .upcoming = nav.perspective {
-                        ForEach(store.upcomingByDay(), id: \.day) { group in
-                            DayHeader(label: dayLabel(group.day), items: group.items)
-                            ForEach(group.items) { ItemRowView(item: $0) }
+                        // Detrás de las tareas de cada día, las vueltas de las
+                        // repetitivas que aún no existen: sin ellas, la semana
+                        // parecía más vacía de lo que va a estar.
+                        ForEach(store.proximamentePorDia()) { dia in
+                            DayHeader(label: dayLabel(dia.dia), items: dia.tareas)
+                            ForEach(dia.tareas) { ItemRowView(item: $0) }
+                            ForEach(dia.previstas) { VueltaPrevistaRow(vuelta: $0) }
                         }
                     } else if case .today = nav.perspective {
                         // Hoy es el día entero, no solo la lista de tareas: lo

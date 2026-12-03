@@ -189,6 +189,28 @@
         }
       }
     },
+    "%@, vuelta prevista" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, volta prevista"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, upcoming repeat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, vuelta prevista"
+          }
+        }
+      }
+    },
     "%lld" : {
       "localizations" : {
         "es" : {
@@ -10200,12 +10222,6 @@
             "state" : "translated",
             "value" : "También en tu calendario, %@"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subirlas a esta cuenta"
-          }
         }
       }
     },
@@ -10692,12 +10708,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una al día, de los últimos %lld días, junto a tus datos en iCloud. Volver a una deja todo como estaba ese día; lo apuntado después va a la papelera, y antes se guarda una copia de ahora."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus tareas se sincronizan con iCloud en segundos: las mismas en el iPhone, el iPad y el Mac. Cada aparato guarda las suyas, así que funciona también sin red; y de cada tarea gana la versión más reciente."
           }
         }
       }
@@ -11206,6 +11216,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volver a una copia…"
+          }
+        }
+      }
+    },
+    "Vuelta prevista: nace al completar la anterior" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volta prevista: neix en completar l’anterior"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming repeat: it appears when you complete the previous one"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelta prevista: nace al completar la anterior"
           }
         }
       }

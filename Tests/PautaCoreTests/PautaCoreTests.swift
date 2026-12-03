@@ -6275,3 +6275,102 @@ struct SoloEstaVezTests {
         #expect(Store(root: dir).items.first { $0.id == t.id }?.when == dia(7))
     }
 }
+
+/// `Próximamente` enseña las vueltas que aún no existen, como hace Things.
+@MainActor
+struct VueltasPrevistasTests {
+    private let cal = Calendar.current
+    private func dia(_ n: Int) -> Date {
+        cal.date(byAdding: .day, value: n, to: cal.startOfDay(for: .now))!
+    }
+    private func repetitiva(_ store: Store, _ r: Recurrence, en n: Int = 0, titulo: String = "Rutina") -> Item {
+        let t = store.addItem(title: titulo, in: .today)
+        store.schedule(t, to: dia(n))
+        store.setRecurrence(store.items.first { $0.id == t.id }!, to: r)
+        return store.items.first { $0.id == t.id }!
+    }
+
+    @Test func unaDiariaLlenaLasDosSemanas() {
+        let store = Store(inMemory: true)
+        _ = repetitiva(store, .diaria)
+        #expect(store.vueltasPrevistas().map(\.dia) == (1...14).map(dia))
+    }
+
+    @Test func unaSemanalCadaSieteDias() {
+        let store = Store(inMemory: true)
+        _ = repetitiva(store, .semanal, en: 2)
+        #expect(store.vueltasPrevistas().map(\.dia) == [dia(9)])
+    }
+
+    /// La primera prevista es exactamente la que nace al completarla.
+    @Test func laPrimeraEsLaQueNace() throws {
+        let store = Store(inMemory: true)
+        let t = repetitiva(store, .semanal)
+        let prevista = try #require(store.vueltasPrevistas().first?.dia)
+        store.toggleComplete(t)
+        #expect(store.items.first { $0.spawnedFrom == t.id }?.when == prevista)
+    }
+
+    /// Trasladada, las siguientes siguen en el día de la serie.
+    @Test func trasladadaSigueEnSuDia() {
+        let store = Store(inMemory: true)
+        let t = repetitiva(store, .semanal)
+        store.schedule(t, to: dia(1))
+        #expect(store.vueltasPrevistas().map(\.dia) == [dia(7), dia(14)])
+    }
+
+    /// Atrasada, no enseña las que ya pasaron: empieza mañana.
+    @Test func atrasadaEmpiezaMañana() {
+        let store = Store(inMemory: true)
+        _ = repetitiva(store, .diaria, en: -3)
+        #expect(store.vueltasPrevistas().first?.dia == dia(1))
+    }
+
+    @Test func respetaElFin() {
+        let store = Store(inMemory: true)
+        let t = repetitiva(store, .diaria)
+        store.setRecurrenceEnd(t, to: dia(3))
+        #expect(store.vueltasPrevistas().map(\.dia) == [dia(1), dia(2), dia(3)])
+    }
+
+    @Test func nadaDeLoQueNoSeRepiteNiDeLoHecho() {
+        let store = Store(inMemory: true)
+        store.schedule(store.addItem(title: "Suelta", in: .today), to: dia(2))
+        let hecha = repetitiva(store, .diaria)
+        store.toggleComplete(hecha)
+        // Solo la sucesora viva, que es la que se cuenta.
+        let previstas = store.vueltasPrevistas()
+        #expect(Set(previstas.map(\.tarea.id)).count == 1)
+        #expect(previstas.first?.tarea.spawnedFrom == hecha.id)
+    }
+
+    /// Si borraste la vuelta que iba a nacer, la serie se acaba: no hay más.
+    @Test func laVueltaBorradaNoSeEnseña() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pauta-previstas-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = Store(root: dir)
+        let t = repetitiva(store, .diaria)
+        store.toggleComplete(t)
+        let vuelta = try #require(store.items.first { $0.spawnedFrom == t.id })
+        store.delete(vuelta)
+        store.toggleComplete(store.items.first { $0.id == t.id }!)   // descompletar
+        #expect(store.vueltasPrevistas().isEmpty)
+    }
+
+    /// Por días: un día puede tener solo previstas, y la cuenta de la lista no
+    /// cambia, que las previstas no son tareas.
+    @Test func porDias() {
+        let store = Store(inMemory: true)
+        _ = repetitiva(store, .semanal, en: 1, titulo: "Reunión")
+        store.schedule(store.addItem(title: "Dentista", in: .today), to: dia(1))
+        let dias = store.proximamentePorDia()
+        #expect(dias.first?.dia == dia(1))
+        #expect(dias.first?.tareas.count == 2)
+        #expect(dias.first?.previstas.isEmpty == true)
+        #expect(dias.last?.dia == dia(8))
+        #expect(dias.last?.tareas.isEmpty == true)
+        #expect(dias.last?.previstas.map(\.tarea.title) == ["Reunión"])
+        #expect(store.count(for: .upcoming) == 2)
+    }
+}
