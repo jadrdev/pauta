@@ -6516,3 +6516,75 @@ struct HoraDeLaNocheTests {
         #expect(orden(18 * 60) == ["Leer", "Cena"])
     }
 }
+
+/// El widget de Próximamente: los días que vienen, con las vueltas previstas.
+@MainActor
+struct VistazoProximoTests {
+    private let cal = Calendar.current
+    private func dia(_ n: Int) -> Date {
+        cal.date(byAdding: .day, value: n, to: cal.startOfDay(for: .now))!
+    }
+
+    @Test func porDiaYLoQueExisteAntes() {
+        let store = Store(inMemory: true)
+        let reunion = store.addItem(title: "Reunión", in: .today)
+        store.setRecurrence(reunion, to: .semanal)          // prevista el día 7
+        let cine = store.addItem(title: "Cine", in: .today)
+        store.schedule(cine, to: dia(7))
+        store.setTime(cine, to: 21 * 60)
+        let dentista = store.addItem(title: "Dentista", in: .today)
+        store.schedule(dentista, to: dia(2))
+        store.addItem(title: "Hoy mismo", in: .today)       // no sale: es de hoy
+        let v = VistazoProximo.de(store.items, limite: 9)
+        #expect(v.filas.map(\.titulo) == ["Dentista", "Cine", "Reunión", "Reunión"])
+        #expect(v.filas.map(\.prevista) == [false, false, true, true])
+        #expect(v.total == 2)
+    }
+
+    @Test func recortaYCuentaLoQueSobra() {
+        let store = Store(inMemory: true)
+        let diaria = store.addItem(title: "Revisión", in: .today)
+        store.setRecurrence(diaria, to: .diaria)
+        let v = VistazoProximo.de(store.items, limite: 3)
+        #expect(v.filas.count == 3)
+        #expect(v.restantes == 11)
+        #expect(v.recortado(a: 2).restantes == 12)
+    }
+
+    /// Leído de la carpeta, como lo lee el widget del teléfono: la vuelta que
+    /// borraste a mano no sale.
+    @Test func leeLaCarpetaYRespetaLoBorrado() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pauta-proximo-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = Store(root: dir)
+        let t = store.addItem(title: "Rutina", in: .today)
+        store.setRecurrence(t, to: .diaria)
+        #expect(VistazoProximo.leer(en: dir, limite: 20).filas.count == 14)
+        store.toggleComplete(store.items.first { $0.id == t.id }!)
+        let vuelta = try #require(store.items.first { $0.spawnedFrom == t.id })
+        store.delete(vuelta)
+        store.toggleComplete(store.items.first { $0.id == t.id }!)   // descompletar
+        #expect(VistazoProximo.leer(en: dir, limite: 20).filas.isEmpty)
+    }
+
+    @Test func soloValeElDiaQueSeHizo() throws {
+        let v = VistazoProximo(dia: dia(0), total: 0, filas: [], restantes: 0)
+        let archivo = FileManager.default.temporaryDirectory
+            .appendingPathComponent("proximo-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: archivo) }
+        VistazoProximo.publicar(v, en: archivo)
+        let leido = try #require(VistazoProximo.instantanea(en: archivo))
+        #expect(VistazoProximo.deHoy(leido) != nil)
+        #expect(VistazoProximo.deHoy(leido, ahora: dia(1)) == nil)
+    }
+
+    @Test func etiquetaDeMañana() {
+        let f = VistazoProximo.Fila(id: "x", tarea: UUID(), titulo: "X", dia: dia(1),
+                                    minuto: nil, prevista: false)
+        #expect(f.etiquetaDeDia() == String(localized: "mañana"))
+        let g = VistazoProximo.Fila(id: "y", tarea: UUID(), titulo: "Y", dia: dia(3),
+                                    minuto: nil, prevista: false)
+        #expect(g.etiquetaDeDia() != String(localized: "mañana"))
+    }
+}

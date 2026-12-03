@@ -20,7 +20,10 @@ import PautaCore
 /// de ayer como si fuera la de hoy hace más daño que uno que diga que no sabe.
 @main
 struct PautaWidgetsMac: WidgetBundle {
-    var body: some Widget { HoyWidgetMac() }
+    var body: some Widget {
+        HoyWidgetMac()
+        ProximoWidgetMac()
+    }
 }
 
 struct MomentoMac: TimelineEntry {

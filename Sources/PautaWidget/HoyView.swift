@@ -67,10 +67,17 @@ private struct Tarjeta: View {
     /// izquierda y el retraso a la derecha. En el pequeño **no caben**: puestas
     /// en fila, «1 para hoy» partía en dos líneas y se comía la primera tarea.
     @ViewBuilder private var encabezado: some View {
-        let titular = Text(vistazo.titular)
-            .font(.system(size: pequeno ? 15 : 16, weight: .semibold))
-            .foregroundStyle(Papel.ink)
-            .lineLimit(1)
+        // Con el icono de Hoy de la barra de la app: así se sabe qué lista es
+        // aunque haya otro widget de Pauta al lado.
+        let titular = HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: Perspective.today.symbol)
+                .font(.system(size: pequeno ? 12.5 : 13.5, weight: .semibold))
+                .foregroundStyle(Papel.accentInk)
+            Text(vistazo.titular)
+                .font(.system(size: pequeno ? 15 : 16, weight: .semibold))
+                .foregroundStyle(Papel.ink)
+                .lineLimit(1)
+        }
         let apunte = vistazo.apunte.map {
             Text($0)
                 .font(.system(size: pequeno ? 10.5 : 11.5, weight: .semibold))

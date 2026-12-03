@@ -50,10 +50,17 @@ struct HoyViewMac: View {
     /// En el mediano y el grande caben en una línea; en el pequeño no —puestas
     /// en fila, «1 para hoy» partía en dos y se comía la primera tarea—.
     @ViewBuilder private func encabezado(_ v: Vistazo) -> some View {
-        let titular = Text(v.titular)
-            .font(.system(size: pequeno ? 15 : 16, weight: .semibold))
-            .foregroundStyle(Paper.ink)
-            .lineLimit(1)
+        // Con el icono de Hoy de la barra lateral: así se sabe qué lista es
+        // aunque haya otro widget de Pauta al lado.
+        let titular = HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: Perspective.today.symbol)
+                .font(.system(size: pequeno ? 12.5 : 13.5, weight: .semibold))
+                .foregroundStyle(Paper.accentInk)
+            Text(v.titular)
+                .font(.system(size: pequeno ? 15 : 16, weight: .semibold))
+                .foregroundStyle(Paper.ink)
+                .lineLimit(1)
+        }
         let apunte = v.apunte.map {
             Text($0)
                 .font(.system(size: pequeno ? 10.5 : 11.5, weight: .semibold))

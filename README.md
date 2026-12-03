@@ -1166,6 +1166,22 @@ es el caso normal con el arranque al iniciar sesión; con la app cerrada la orde
 esperaría, y el widget tendría que decir que está pedida y no hecha. Es un estado
 más que hay que dibujar con cuidado, y por eso no está.
 
+### El widget de Próximamente
+
+Un segundo widget, en el Mac y en el teléfono: los días que vienen, cada tarea
+con su día a la derecha —«mañana», «sáb 5»— y la hora si cabe. Mezcla las
+**vueltas previstas** de las repetitivas, en gris y con el círculo de puntos,
+como la lista: la semana con tus rutinas dentro. La idea es del widget de
+programadas de Things; lo de las rutinas es de Pauta.
+
+En el teléfono las tareas de verdad se tachan desde su círculo, como en el de
+Hoy; las previstas no, que todavía no hay nada que tachar. En el Mac lee una
+instantánea, `proximamente.json`, que la app publica junto a la de Hoy, y la
+descarta si no es del día. Un toque abre `Próximamente`.
+
+Los dos widgets llevan delante el icono de su lista en la barra lateral —el sol
+y el calendario—, para saber cuál es cuál cuando están juntos.
+
 ### Por qué el Mac necesita una instantánea y el teléfono no
 
 Un widget es **otro proceso y otra caja**. En el teléfono eso se resuelve

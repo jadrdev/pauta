@@ -1455,6 +1455,28 @@
         }
       }
     },
+    "Abre Pauta para ver lo que viene" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre Pauta per veure el que ve"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Pauta to see what’s coming"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Pauta para ver lo que viene"
+          }
+        }
+      }
+    },
     "Abre la línea para apuntar algo sin ir a buscar la ventana. Si al pulsarlo no pasa nada, es que otra app o el propio sistema se queda esa combinación: el registro no falla, pero la tecla no llega. Elige otra." : {
       "localizations" : {
         "ca" : {
@@ -6412,6 +6434,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que toca hoy y lo que se arrastra de días pasados."
+          }
+        }
+      }
+    },
+    "Lo que viene en los próximos días, con tus rutinas." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El que ve els propers dies, amb les teves rutines."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s coming in the next few days, routines included."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que viene en los próximos días, con tus rutinas."
           }
         }
       }
@@ -11638,6 +11682,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "mañana" : {
+      "comment" : "Widget de Próximamente: la fila es de mañana",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "demà"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tomorrow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mañana"
           }
         }
       }

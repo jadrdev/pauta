@@ -401,6 +401,11 @@ struct PautaApp: App {
         let vistazo = Vistazo.de(store.items, proyectos: store.projects,
                                  limite: Vistazo.limitePublicado)
         Vistazo.publicar(vistazo)
+        // Y el de Próximamente, con las vueltas previstas que solo el almacén
+        // sabe calcular bien —las borradas a mano no nacen—.
+        VistazoProximo.publicar(VistazoProximo.de(
+            store.items + store.borradas, enterradas: Set(store.borradas.map(\.id)),
+            limite: Vistazo.limitePublicado))
         vistazoDelDia = vistazo.dia
         WidgetCenter.shared.reloadAllTimelines()
         pintarGlobo(vistazo)
@@ -568,6 +573,9 @@ struct PautaApp: App {
                     // donde está.
                     case .hoy, .tarea:
                         nav.perspective = .today
+                        openWindow(id: "main")
+                    case .proximamente:
+                        nav.perspective = .upcoming
                         openWindow(id: "main")
                     case .bandeja:
                         nav.perspective = .inbox

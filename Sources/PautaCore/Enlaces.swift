@@ -26,6 +26,7 @@ public enum Enlaces {
     /// abrir esa tarea de ahí—.
     public enum Destino: Equatable, Sendable {
         case hoy
+        case proximamente
         case bandeja
         case apuntar
         case tarea(UUID)
@@ -36,6 +37,7 @@ public enum Enlaces {
     public static func url(_ destino: Destino) -> URL {
         switch destino {
         case .hoy: URL(string: "\(esquema)://hoy")!
+        case .proximamente: URL(string: "\(esquema)://proximamente")!
         case .bandeja: URL(string: "\(esquema)://bandeja")!
         case .apuntar: URL(string: "\(esquema)://apuntar")!
         case .tarea(let id): URL(string: "\(esquema)://tarea/\(id.uuidString)")!
@@ -50,6 +52,7 @@ public enum Enlaces {
         // El «host» es la primera parte: en `pauta://tarea/UUID`, `tarea`.
         switch url.host {
         case "hoy": return .hoy
+        case "proximamente": return .proximamente
         case "bandeja": return .bandeja
         case "apuntar": return .apuntar
         case "tarea":

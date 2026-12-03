@@ -116,6 +116,8 @@ struct RaizView: View {
             switch Enlaces.destino(url) {
             case .hoy:
                 pestana = .hoy
+            case .proximamente:
+                pestana = .proximamente
             case .bandeja:
                 pestana = .bandeja
             case .apuntar:

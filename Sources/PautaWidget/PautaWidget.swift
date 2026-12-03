@@ -12,7 +12,10 @@ import PautaCore
 /// no escribe en sus datos. Solo lee la carpeta del grupo y dibuja.
 @main
 struct PautaWidgets: WidgetBundle {
-    var body: some Widget { HoyWidget() }
+    var body: some Widget {
+        HoyWidget()
+        ProximoWidget()
+    }
 }
 
 /// Un momento del día, ya resuelto: el widget se dibuja cuando el sistema

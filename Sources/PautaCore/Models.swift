@@ -875,6 +875,52 @@ public struct VueltaPrevista: Identifiable, Hashable {
 
     /// Estable mientras la serie no cambie: la tarea y el día.
     public var id: String { "\(tarea.id.uuidString)-\(Int(dia.timeIntervalSinceReferenceDate))" }
+
+    /// La cuenta, sin almacén: la usa el almacén y la usa el widget, que lee
+    /// los archivos por su cuenta.
+    ///
+    /// La misma que `Store.spawnNextOccurrence`: desde el día de la serie,
+    /// después de hoy y del día que tiene ahora, sin pasar del fin. Así lo que
+    /// se ve es lo que va a nacer. `enterradas` son las tareas borradas a mano:
+    /// si la que nacería primero es una de ellas, no nace, y con ella se acaba
+    /// la serie.
+    public static func calcular(_ items: [Item], enterradas: Set<UUID>,
+                                dias: Int = Store.diasDeVueltasPrevistas,
+                                momento: Date = .now) -> [VueltaPrevista] {
+        let cal = Calendar.current
+        let hoy = cal.startOfDay(for: momento)
+        guard let tope = cal.date(byAdding: .day, value: dias, to: hoy) else { return [] }
+        var previstas: [VueltaPrevista] = []
+        for item in items where !item.isCompleted && item.deletedAt == nil && !item.isSomeday {
+            guard let recurrence = item.recurrence, let serie = item.diaDeLaSerie,
+                  let when = item.when else { continue }
+            // Ya parió la siguiente —se completó y se descompletó en otro
+            // aparato, por ejemplo—: esa la enseña su propia tarea.
+            guard !items.contains(where: { $0.spawnedFrom == item.id && !$0.isCompleted && $0.deletedAt == nil })
+            else { continue }
+            let desde = max(hoy, cal.startOfDay(for: when))
+            let fin = item.recurrenceEnd.map { cal.startOfDay(for: $0) }
+            var dia = recurrence.next(after: serie)
+            var vueltas = 0
+            var primera = true
+            while dia <= tope, vueltas < 5000 {
+                vueltas += 1
+                if let fin, dia > fin { break }
+                if dia > desde {
+                    if primera {
+                        let identidad = UUID.derivada(de: item.id, y: Store.claveDeDia.string(from: dia))
+                        if enterradas.contains(identidad) { break }
+                        primera = false
+                    }
+                    previstas.append(VueltaPrevista(tarea: item, dia: dia))
+                }
+                dia = recurrence.next(after: dia)
+            }
+        }
+        return previstas.sorted {
+            $0.dia == $1.dia ? Item.bySchedule($0.tarea, $1.tarea) : $0.dia < $1.dia
+        }
+    }
 }
 
 /// Un día de `Próximamente`: sus tareas y, detrás, las vueltas previstas.
