@@ -1737,7 +1737,8 @@ AA (≥ 4.5) sobre los cuatro fondos. Si cambias un fondo, recalcúlalos.
 Los iconos de Hoy, Próximamente, la bandeja y las demás listas son **propios**:
 trazo en tinta y un detalle en el verde de la app —el disco del sol, los días
 del calendario, el borde de la bandeja, las marcas de la lista—. Parten de unos
-dibujos del autor y están redibujados como símbolos de SF Symbols de dos capas,
+dibujos del autor —en `docs/iconos-boceto-claro.png` y
+`docs/iconos-boceto-oscuro.png`— y están redibujados como símbolos de SF Symbols de dos capas,
 así que se comportan como los del sistema: escalan con el texto, pasan a blanco
 en modo oscuro y valen en los widgets.
 

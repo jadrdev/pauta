@@ -7,7 +7,8 @@
 // «secondary», el verde—. Así se rehacen todos a la vez si un día cambia el
 // trazo o el tamaño, y se puede leer qué es cada uno.
 //
-// El diseño parte de unos dibujos del autor (hechos con ChatGPT): trazo en
+// El diseño parte de unos dibujos del autor (hechos con ChatGPT, en
+// docs/iconos-boceto-claro.png y docs/iconos-boceto-oscuro.png): trazo en
 // tinta y un detalle en verde. Los símbolos del sistema pintados en dos colores
 // no daban eso —el verde cae donde Apple decide—, por eso son propios. Siguen
 // siendo símbolos: escalan con el texto, cambian solos en modo oscuro y valen
