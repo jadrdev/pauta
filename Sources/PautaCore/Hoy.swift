@@ -120,16 +120,9 @@ public enum Hoy {
         return salida
     }
 
-    /// El tramo sin hora de Hoy, partido en lo del día y lo de la noche.
-    ///
-    /// Lo de la noche va aparte y al final, sin agrupar por proyecto: son pocas
-    /// cosas, y lo que dicen es «después», no «de qué».
-    public static func partirNoche(_ sinHora: [Item], momento: Date = .now)
-    -> (dia: [Item], noche: [Item]) {
-        let noche = sinHora.filter { $0.esDeNoche(momento) }
-        let ids = Set(noche.map(\.id))
-        return (sinHora.filter { !ids.contains($0.id) }, noche)
-    }
+    /// A partir de qué hora va lo de **esta noche** en el reloj de Hoy, en
+    /// minutos desde medianoche. Las ocho: cuando la tarde ya es noche.
+    public static let horaDeLaNoche = 20 * 60
 
     /// Lo tachado hoy que era **del día**: lo de la noche no cuenta en los
     /// proyectos de arriba, porque tampoco estaba en ellos.

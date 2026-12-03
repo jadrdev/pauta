@@ -350,20 +350,22 @@ va sola y lo exacto se dice al lado.
 
 ### Esta noche
 
-`Hoy` tiene dos mitades, como en Things: lo del día y, al final, **Esta noche**.
-Es el término medio que faltaba entre «hoy» y «a las 21:00»: lo que se hace al
-volver a casa, pero no a una hora fija. En el Mac está en el menú de la tarea
-(«Esta noche» / «Pasar al día»); en el teléfono, deslizando hacia la derecha en
-`Hoy` y en la ficha.
+Entre «hoy» y «a las 21:00» faltaba un término medio: lo que se hace al volver a
+casa, pero no a una hora fija. En el Mac está en el menú de la tarea («Esta
+noche» / «Pasar al día»); en el teléfono, deslizando hacia la derecha en `Hoy` y
+en la ficha.
+
+La idea viene de Things, que lo pone en una sección aparte al final de `Hoy`.
+Aquí **va en el reloj**: `Hoy` se lee en el orden en que va a ocurrir, así que
+lo de la noche se coloca **a partir de las 20:00**, detrás de todo lo que empieza
+antes y delante de lo que empieza a esa hora o más tarde. En la columna de la
+hora no pone una hora, pone **☾ noche**: no tiene hora, pero sí sitio en el día.
 
 **Solo vale para ese día.** Se guarda el día en que la pusiste en la noche, no
 un sí o un no: si no se hizo, mañana vuelve a `Hoy` como cualquier atrasada, en
 vez de quedarse en la noche para siempre. Llevarla a otro día se la quita, y
 ponerle hora también, porque la hora ya dice cuándo. Una atrasada que mandas a
 la noche pasa a ser de hoy.
-
-La noche no se agrupa por proyecto: son pocas cosas, y lo que dicen es
-«después», no «de qué».
 
 ### Lo que no se hizo a tiempo
 

@@ -446,6 +446,15 @@ struct ItemRowView: View {
                     }
                 }
                 .foregroundStyle(Paper.inkSoft)
+            } else if item.esDeNoche() {
+                // En la columna de la hora, porque es su sitio en el reloj de
+                // Hoy: no una hora, pero sí un «después».
+                HStack(spacing: 3) {
+                    Image(systemName: "moon").font(.system(size: 9.5, weight: .semibold))
+                    Text("noche").font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundStyle(Paper.inkSoft)
+                .help("Esta noche, a partir de las \(Self.hora(Hoy.horaDeLaNoche))")
             }
             // Un aplazamiento que no se ve es estado invisible: la tarea estaría
             // callada hasta las y cuarto sin que nada lo dijera.

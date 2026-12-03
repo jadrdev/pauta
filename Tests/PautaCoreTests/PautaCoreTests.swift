@@ -6394,9 +6394,9 @@ struct EstaNocheTests {
         let t = tarea(store)
         store.ponerEstaNoche(t, true)
         #expect(actual(store, t).esDeNoche())
-        let partes = Hoy.partirNoche(store.items(for: .today))
-        #expect(partes.noche.map(\.id) == [t.id])
-        #expect(partes.dia.isEmpty)
+        let dia = Agenda.dia(tareas: store.items(for: .today), eventos: [])
+        #expect(dia.conHora.map(\.id) == ["t:\(t.id.uuidString)"])
+        #expect(dia.sinHora.isEmpty)
         store.ponerEstaNoche(t, false)
         #expect(!actual(store, t).esDeNoche())
         // Sigue en Hoy: solo cambia de mitad.
@@ -6419,7 +6419,7 @@ struct EstaNocheTests {
         store.ponerEstaNoche(t, true)
         let mañana = dia(1).addingTimeInterval(9 * 3600)
         #expect(!actual(store, t).esDeNoche(mañana))
-        #expect(Hoy.partirNoche([actual(store, t)], momento: mañana).noche.isEmpty)
+        #expect(Agenda.dia(tareas: [actual(store, t)], eventos: [], momento: mañana).conHora.isEmpty)
     }
 
     /// Llevarla a otro día o ponerle hora le quita la noche; traerla a hoy no.
@@ -6433,6 +6433,24 @@ struct EstaNocheTests {
         #expect(actual(store, a).nocheDel == nil)
         #expect(actual(store, b).nocheDel == nil)
         #expect(actual(store, c).esDeNoche())
+    }
+
+    /// Va en el reloj a las ocho: detrás de lo de antes, delante de lo de las
+    /// ocho en adelante.
+    @Test func vaEnElRelojALasOcho() {
+        let store = Store(inMemory: true)
+        let antes = tarea(store, "Dentista"), aLasOcho = tarea(store, "Revisión"),
+            despues = tarea(store, "Cine"), noche = tarea(store, "Leer"), sinHora = tarea(store, "Llamar")
+        store.setTime(antes, to: 18 * 60 + 30)
+        store.setTime(aLasOcho, to: 20 * 60)
+        store.setTime(despues, to: 22 * 60)
+        store.ponerEstaNoche(noche, true)
+        let dia = Agenda.dia(tareas: store.items(for: .today), eventos: [])
+        let titulos = dia.conHora.compactMap { fila -> String? in
+            if case .tarea(let t) = fila { return t.title } else { return nil }
+        }
+        #expect(titulos == ["Dentista", "Leer", "Revisión", "Cine"])
+        #expect(dia.sinHora.map(\.id) == [sinHora.id])
     }
 
     /// Lo que tiene hora no va a la noche: la hora manda.

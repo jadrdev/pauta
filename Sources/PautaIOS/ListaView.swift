@@ -319,9 +319,9 @@ struct ListaView: View {
                         case .juntos(let evento, let item): filaDeTarea(item, evento: evento)
                         }
                     }
-                    // La noche va aparte y al final, como en el Mac.
-                    let partes = Hoy.partirNoche(dia.sinHora)
-                    ForEach(Hoy.bloques(sinHora: partes.dia,
+                    // Lo de esta noche ya va en el tramo del reloj
+                    // (`Agenda.dia`), como en el Mac.
+                    ForEach(Hoy.bloques(sinHora: dia.sinHora,
                                         hechasHoy: Hoy.hechasDeDia(store.hechasHoy))) { bloque in
                         switch bloque {
                         case .suelta(let item):
@@ -343,17 +343,6 @@ struct ListaView: View {
                                 }
                             }
                         }
-                    }
-                    if !partes.noche.isEmpty {
-                        HStack(spacing: 6) {
-                            Image(systemName: "moon.stars").font(.system(size: 11, weight: .medium))
-                            Text("ESTA NOCHE").rubrica()
-                        }
-                        .foregroundStyle(Papel.inkSoft)
-                        .listRowBackground(Papel.bg)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 20, leading: 16, bottom: 4, trailing: 16))
-                        ForEach(partes.noche) { filaDeTarea($0) }
                     }
                 } else if case .upcoming = perspectiva {
                     // Por días, y detrás de las tareas de cada día las vueltas

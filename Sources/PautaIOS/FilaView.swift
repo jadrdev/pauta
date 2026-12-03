@@ -92,6 +92,13 @@ struct FilaView: View {
                     }
                 }
                 .foregroundStyle(Papel.inkSoft)
+            } else if item.esDeNoche() {
+                // En la columna de la hora: es su sitio en el reloj de Hoy.
+                HStack(spacing: 3) {
+                    Image(systemName: "moon").font(.system(size: 11, weight: .semibold))
+                    Text("noche").font(.system(size: 14, weight: .semibold))
+                }
+                .foregroundStyle(Papel.inkSoft)
             }
             if let hasta = item.snoozeLabel() {
                 marca("moon.zzz.fill", hasta, Papel.inkFaint)
