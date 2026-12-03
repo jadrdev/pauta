@@ -1182,6 +1182,12 @@ descarta si no es del día. Un toque abre `Próximamente`.
 Los dos widgets llevan delante el icono de su lista en la barra lateral —el sol
 y el calendario—, para saber cuál es cuál cuando están juntos.
 
+El de **Hoy** lleva además un **+** abajo a la derecha, en la línea del pie: en
+el teléfono abre Pauta con el campo de apuntar listo; en el Mac, el panel del
+alta rápida, sin traer la ventana. En el tamaño pequeño no va, porque ahí el
+sistema solo respeta el enlace del widget entero —y con el día vacío el widget
+entero ya es «apuntar»—.
+
 ### Por qué el Mac necesita una instantánea y el teléfono no
 
 Un widget es **otro proceso y otra caja**. En el teléfono eso se resuelve

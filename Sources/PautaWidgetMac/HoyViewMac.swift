@@ -24,6 +24,19 @@ struct HoyViewMac: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Apuntar desde el widget: abre el panel del alta rápida, el mismo del
+        // atajo, sin traer la ventana. Abajo a la derecha, en la línea del pie.
+        // En el pequeño no, que ahí solo cuenta el enlace del widget entero.
+        .overlay(alignment: .bottomTrailing) {
+            if !pequeno, let vistazo, !vistazo.vacio {
+                Link(destination: Enlaces.url(.apuntar)) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 19))
+                        .foregroundStyle(Paper.accentInk)
+                }
+                .help("Apuntar algo")
+            }
+        }
         .containerBackground(Paper.bg, for: .widget)
         .widgetURL(Enlaces.url(vistazo?.vacio == false ? .hoy : .apuntar))
     }

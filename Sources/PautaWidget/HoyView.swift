@@ -57,6 +57,22 @@ private struct Tarjeta: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Apuntar sin abrir la app a buscar el botón: abajo a la derecha, en
+        // la línea del pie, que a esa altura siempre está libre. En el pequeño
+        // no: ahí el sistema solo respeta el enlace del widget entero, y con
+        // el día vacío el widget entero ya es «apuntar».
+        .overlay(alignment: .bottomTrailing) {
+            if !pequeno && !vistazo.vacio {
+                Link(destination: Enlaces.url(.apuntar)) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 21))
+                        .foregroundStyle(Papel.accentInk)
+                        .frame(width: 30, height: 26, alignment: .bottomTrailing)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Apuntar algo"))
+            }
+        }
         .containerBackground(Papel.bg, for: .widget)
         // El widget entero abre Hoy. Es el destino honesto: es lo que estás
         // mirando.
