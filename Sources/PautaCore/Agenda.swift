@@ -273,8 +273,9 @@ public final class Agenda {
     ///
     /// Los eventos no se cuelan en el orden manual: no son tuyos, no se
     /// reordenan, y una reunión a las diez es a las diez.
-    public static func filas(tareas: [Item], eventos: [Evento], momento: Date = .now) -> [FilaDelDia] {
-        let (conHora, sinHora) = dia(tareas: tareas, eventos: eventos, momento: momento)
+    public static func filas(tareas: [Item], eventos: [Evento], momento: Date = .now,
+                             noche: Int = Hoy.horaDeLaNoche) -> [FilaDelDia] {
+        let (conHora, sinHora) = dia(tareas: tareas, eventos: eventos, momento: momento, noche: noche)
         return conHora + sinHora.map(FilaDelDia.tarea)
     }
 
@@ -286,10 +287,11 @@ public final class Agenda {
     /// metido en medio se llevaría por delante lo único que ese tramo dice.
     ///
     /// Lo que pusiste para **esta noche** va en el tramo del reloj y no abajo:
-    /// a las `Hoy.horaDeLaNoche`, después de todo lo que empieza antes y antes
+    /// a la hora `noche` (la de los ajustes), después de todo lo que empieza antes y antes
     /// de lo que empieza a esa hora o más tarde. No tiene hora, pero tiene
     /// sitio en el día, y Hoy se lee en el orden en que va a ocurrir.
-    public static func dia(tareas: [Item], eventos: [Evento], momento: Date = .now)
+    public static func dia(tareas: [Item], eventos: [Evento], momento: Date = .now,
+                           noche minutosDeLaNoche: Int = Hoy.horaDeLaNoche)
     -> (conHora: [FilaDelDia], sinHora: [Item]) {
         let todoElDia = eventos.filter(\.isAllDay).map(FilaDelDia.evento)
 
@@ -299,7 +301,7 @@ public final class Agenda {
         let cal = Calendar.current
         // Medio segundo antes de la hora: lo que empieza justo a esa hora va
         // detrás, que esto es «a partir de entonces», no «a las ocho en punto».
-        let noche = cal.date(byAdding: .minute, value: Hoy.horaDeLaNoche,
+        let noche = cal.date(byAdding: .minute, value: minutosDeLaNoche,
                              to: cal.startOfDay(for: momento))?.addingTimeInterval(-0.5)
         var deNoche: Set<UUID> = []
         for tarea in tareas {

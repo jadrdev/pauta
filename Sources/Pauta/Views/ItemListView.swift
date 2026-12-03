@@ -113,7 +113,8 @@ struct ItemListView: View {
                         // que ese tramo dice, que es qué va antes. Lo que se
                         // agrupa es el montón de abajo, que no tiene más orden
                         // que el que le diste tú.
-                        let dia = Agenda.dia(tareas: items, eventos: agenda.eventos)
+                        let dia = Agenda.dia(tareas: items, eventos: agenda.eventos,
+                                             noche: Ajustes.shared.horaDeLaNoche)
                         ForEach(dia.conHora) { fila in
                             switch fila {
                             case .tarea(let item): ItemRowView(item: item)

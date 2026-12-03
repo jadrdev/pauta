@@ -81,6 +81,20 @@ struct AjustesView: View {
             }
 
             Section {
+                Picker(selection: $ajustes.horaDeLaNoche) {
+                    ForEach([18 * 60, 19 * 60, 20 * 60, 21 * 60, 22 * 60, 23 * 60], id: \.self) { m in
+                        Text(DetalleView.hora(m)).tag(m)
+                    }
+                } label: {
+                    Text("La noche empieza a las")
+                }
+            } header: {
+                Text("HOY")
+            } footer: {
+                Text("Lo que pones para esta noche va en Hoy a partir de esa hora, en el orden del día.")
+            }
+
+            Section {
                 Picker(selection: $ajustes.margenPorDefecto) {
                     Text("A la hora").tag(0)
                     ForEach([5, 10, 15, 30, 60], id: \.self) { m in

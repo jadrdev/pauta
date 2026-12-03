@@ -311,7 +311,8 @@ struct ListaView: View {
                 // las dos pantallas no pueden discrepar. Aquí pesa más, que en
                 // un teléfono un proyecto con diez tareas es la lista entera.
                 if case .today = perspectiva {
-                    let dia = Agenda.dia(tareas: items, eventos: eventos)
+                    let dia = Agenda.dia(tareas: items, eventos: eventos,
+                                         noche: Ajustes.shared.horaDeLaNoche)
                     ForEach(dia.conHora) { fila in
                         switch fila {
                         case .tarea(let item): filaDeTarea(item)

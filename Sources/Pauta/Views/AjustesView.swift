@@ -64,6 +64,10 @@ struct AjustesView: View {
         return String(localized: "Se mira una vez al día. Solo pregunta; no envía nada")
     }
 
+    /// De las seis a las once: antes es tarde, no noche, y después ya no
+    /// queda noche que planificar.
+    static let horasDeLaNoche = [18 * 60, 19 * 60, 20 * 60, 21 * 60, 22 * 60, 23 * 60]
+
     private static let horasDeRepaso = [7 * 60, 7 * 60 + 30, 8 * 60, 8 * 60 + 30,
                                         9 * 60, 9 * 60 + 30, 10 * 60]
 
@@ -122,6 +126,20 @@ struct AjustesView: View {
                 .pickerStyle(.menu)
                 .fixedSize()
                 Text("Cuenta qué quedó sin hacer. Si no hay nada que decir, no suena.")
+                    .ajusteNota()
+            }
+
+            grupo("HOY") {
+                Picker(selection: $ajustes.horaDeLaNoche) {
+                    ForEach(Self.horasDeLaNoche, id: \.self) { m in
+                        Text(ItemRowView.hora(m)).tag(m)
+                    }
+                } label: {
+                    Text("La noche empieza a las").ajusteStyle()
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
+                Text("Lo que pones para esta noche va en Hoy a partir de esa hora, en el orden del día.")
                     .ajusteNota()
             }
 
@@ -293,7 +311,7 @@ struct AjustesView: View {
                                 isPresented: $preguntarFabrica) {
                 Button("Restaurar") { restaurarDeFabrica() }
             } message: {
-                Text("El atajo, el repaso del día, los avisos y la barra de menús vuelven a como venían. Tus tareas no se tocan.")
+                Text("El atajo, el repaso del día, la hora de la noche, los avisos y la barra de menús vuelven a como venían. Tus tareas no se tocan.")
             }
         }
         .padding(24)

@@ -454,7 +454,7 @@ struct ItemRowView: View {
                     Text("noche").font(.system(size: 11, weight: .semibold))
                 }
                 .foregroundStyle(Paper.inkSoft)
-                .help("Esta noche, a partir de las \(Self.hora(Hoy.horaDeLaNoche))")
+                .help("Esta noche, a partir de las \(Self.hora(Ajustes.shared.horaDeLaNoche))")
             }
             // Un aplazamiento que no se ve es estado invisible: la tarea estaría
             // callada hasta las y cuarto sin que nada lo dijera.

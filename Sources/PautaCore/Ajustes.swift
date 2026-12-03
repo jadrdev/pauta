@@ -47,6 +47,7 @@ public final class Ajustes {
         case let guardada: repasoHora = guardada
         }
         margenPorDefecto = Ajustes.leer(defaults, .margen) ?? 0
+        horaDeLaNoche = Ajustes.leer(defaults, .noche) ?? Hoy.horaDeLaNoche
         minutosAplazados = Ajustes.leer(defaults, .aplazar) ?? 10
         barraConCuenta = defaults.object(forKey: Clave.barra.rawValue) as? Bool ?? true
         avisarDeVersiones = defaults.object(forKey: Clave.avisarVersiones.rawValue) as? Bool ?? true
@@ -64,6 +65,7 @@ public final class Ajustes {
     private enum Clave: String {
         case repaso = "repaso.hora"
         case margen = "aviso.margen"
+        case noche = "noche.hora"
         case aplazar = "aviso.aplazar"
         case barra = "barra.cuenta"
         case atajoTecla = "atajo.tecla"
@@ -98,6 +100,18 @@ public final class Ajustes {
     public var margenPorDefecto: Int {
         didSet { defaults.set(max(0, min(24 * 60, margenPorDefecto)),
                               forKey: Clave.margen.rawValue) }
+    }
+
+    /// A partir de qué hora va lo de **esta noche** en el reloj de Hoy, en
+    /// minutos desde medianoche.
+    ///
+    /// Las ocho de fábrica, pero la noche no empieza a la misma hora para
+    /// todos: quien cena a las siete y quien sale de trabajar a las nueve no
+    /// leen igual «después». Es de este aparato, como el resto de estas
+    /// preferencias: no cambia qué tarea es de la noche, solo dónde se ve.
+    public var horaDeLaNoche: Int {
+        didSet { defaults.set(max(0, min(24 * 60 - 1, horaDeLaNoche)),
+                              forKey: Clave.noche.rawValue) }
     }
 
     /// Cuánto aplaza el botón de aplazar.
@@ -152,7 +166,7 @@ public final class Ajustes {
     public var estaDeFabrica: Bool {
         repasoHora == Ajustes.repasoPorDefecto && margenPorDefecto == 0
             && minutosAplazados == 10 && avisarDeVersiones && barraConCuenta
-            && atajo == Atajo.porDefecto
+            && atajo == Atajo.porDefecto && horaDeLaNoche == Hoy.horaDeLaNoche
     }
 
     /// Vuelve a dejarlo todo como venía de fábrica.
@@ -166,5 +180,6 @@ public final class Ajustes {
         avisarDeVersiones = true
         barraConCuenta = true
         atajo = Atajo.porDefecto
+        horaDeLaNoche = Hoy.horaDeLaNoche
     }
 }

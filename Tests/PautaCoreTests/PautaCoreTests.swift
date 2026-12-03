@@ -6483,3 +6483,36 @@ struct EstaNocheTests {
         #expect(Hoy.hechasDeDia(store.hechasHoy).isEmpty)
     }
 }
+
+/// La hora de la noche se elige en los ajustes.
+@MainActor
+struct HoraDeLaNocheTests {
+    @Test func deFabricaLasOchoYSeGuarda() {
+        let nombre = "pauta-pruebas-noche-\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: nombre)!
+        defer { d.removePersistentDomain(forName: nombre) }
+        let ajustes = Ajustes(defaults: d)
+        #expect(ajustes.horaDeLaNoche == 20 * 60)
+        #expect(ajustes.estaDeFabrica)
+        ajustes.horaDeLaNoche = 19 * 60
+        #expect(!ajustes.estaDeFabrica)
+        #expect(Ajustes(defaults: d).horaDeLaNoche == 19 * 60)
+        ajustes.restaurar()
+        #expect(Ajustes(defaults: d).horaDeLaNoche == 20 * 60)
+    }
+
+    /// Con la noche a las seis, va antes que lo de las seis y media.
+    @Test func cambiaElSitioEnElReloj() {
+        let store = Store(inMemory: true)
+        let cena = store.addItem(title: "Cena", in: .today)
+        store.setTime(cena, to: 18 * 60 + 30)
+        let leer = store.addItem(title: "Leer", in: .today)
+        store.ponerEstaNoche(leer, true)
+        func orden(_ noche: Int) -> [String] {
+            Agenda.dia(tareas: store.items(for: .today), eventos: [], noche: noche).conHora
+                .compactMap { if case .tarea(let t) = $0 { t.title } else { nil } }
+        }
+        #expect(orden(20 * 60) == ["Cena", "Leer"])
+        #expect(orden(18 * 60) == ["Leer", "Cena"])
+    }
+}

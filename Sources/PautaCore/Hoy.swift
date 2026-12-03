@@ -120,8 +120,9 @@ public enum Hoy {
         return salida
     }
 
-    /// A partir de qué hora va lo de **esta noche** en el reloj de Hoy, en
-    /// minutos desde medianoche. Las ocho: cuando la tarde ya es noche.
+    /// A partir de qué hora va lo de **esta noche** en el reloj de Hoy, de
+    /// fábrica, en minutos desde medianoche. Las ocho: cuando la tarde ya es
+    /// noche. Se cambia en los ajustes (`Ajustes.horaDeLaNoche`).
     public static let horaDeLaNoche = 20 * 60
 
     /// Lo tachado hoy que era **del día**: lo de la noche no cuenta en los

@@ -361,6 +361,11 @@ lo de la noche se coloca **a partir de las 20:00**, detrás de todo lo que empie
 antes y delante de lo que empieza a esa hora o más tarde. En la columna de la
 hora no pone una hora, pone **☾ noche**: no tiene hora, pero sí sitio en el día.
 
+Las 20:00 son de fábrica. En **Ajustes › Hoy** se elige a qué hora empieza la
+noche, de las 18:00 a las 23:00: quien cena a las siete y quien sale de trabajar
+a las nueve no leen igual «después». Es una preferencia de cada aparato y no de
+la tarea: cambia dónde se ve, no qué tareas son de la noche.
+
 **Solo vale para ese día.** Se guarda el día en que la pusiste en la noche, no
 un sí o un no: si no se hizo, mañana vuelve a `Hoy` como cualquier atrasada, en
 vez de quedarse en la noche para siempre. Llevarla a otro día se la quita, y

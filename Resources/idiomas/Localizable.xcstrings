@@ -4530,7 +4530,30 @@
         }
       }
     },
+    "El atajo, el repaso del día, la hora de la noche, los avisos y la barra de menús vuelven a como venían. Tus tareas no se tocan." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La drecera, el repàs del dia, l’hora de la nit, els avisos i la barra de menús tornen a estar com venien. Les teves tasques no es toquen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut, daily review, evening time, reminders, and menu bar go back to their defaults. Your tasks stay untouched."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El atajo, el repaso del día, la hora de la noche, los avisos y la barra de menús vuelven a como venían. Tus tareas no se tocan."
+          }
+        }
+      }
+    },
     "El atajo, el repaso del día, los avisos y la barra de menús vuelven a como venían. Tus tareas no se tocan." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -6127,6 +6150,28 @@
         }
       }
     },
+    "La noche empieza a las" : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nit comença a les"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening starts at"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La noche empieza a las"
+          }
+        }
+      }
+    },
     "La papelera está vacía." : {
       "localizations" : {
         "ca" : {
@@ -6323,6 +6368,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que no esté en ella irá a la papelera. Antes se guarda una copia de cómo está ahora, por si quieres volver."
+          }
+        }
+      }
+    },
+    "Lo que pones para esta noche va en Hoy a partir de esa hora, en el orden del día." : {
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El que poses per a aquesta nit va a Avui a partir d’aquesta hora, en l’ordre del dia."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you set for this evening goes in Today from that time on, in the order of the day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que pones para esta noche va en Hoy a partir de esa hora, en el orden del día."
           }
         }
       }
