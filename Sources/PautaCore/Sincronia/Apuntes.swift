@@ -44,25 +44,55 @@ public enum Apuntes {
         }
     }
 
+    /// Lo mismo para los ficheros adjuntos, que no son fichas: se apuntan por
+    /// su identificador (`guardar-Adjunto-<id>`). El almacén que arranca barre
+    /// los caducados antes de que nadie lo enganche a la sincronía, y sin esto
+    /// esos borrados no llegarían nunca al servidor.
+    public static func apuntar(guardarAdjuntos: [UUID] = [], borrarAdjuntos: [UUID] = [], en raiz: URL) {
+        guard hayQuienRecoja(en: raiz), !(guardarAdjuntos.isEmpty && borrarAdjuntos.isEmpty) else { return }
+        let dir = carpeta(en: raiz)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for (que, ids) in [(Que.guardar, guardarAdjuntos), (.borrar, borrarAdjuntos)] {
+            for id in ids {
+                let nombre = "\(que.rawValue)-\(tipoAdjunto)-\(id.uuidString)"
+                FileManager.default.createFile(atPath: dir.appendingPathComponent(nombre).path,
+                                               contents: nil)
+            }
+        }
+    }
+
+    static let tipoAdjunto = "Adjunto"
+
     /// Lo apuntado, y los archivos que lo dicen, para quitarlos una vez en la
     /// cola. Lo que no se entiende se quita también: nadie va a entenderlo
     /// después.
-    public static func recoger(en raiz: URL) -> (guardar: [Ficha.Clave], borrar: [Ficha.Clave], archivos: [URL]) {
+    public static func recoger(en raiz: URL) -> (guardar: [Ficha.Clave], borrar: [Ficha.Clave],
+                                                 guardarAdjuntos: [UUID], borrarAdjuntos: [UUID],
+                                                 archivos: [URL]) {
         let archivos = (try? FileManager.default.contentsOfDirectory(
             at: carpeta(en: raiz), includingPropertiesForKeys: nil)) ?? []
         var guardar: [Ficha.Clave] = []
         var borrar: [Ficha.Clave] = []
+        var guardarAdjuntos: [UUID] = []
+        var borrarAdjuntos: [UUID] = []
         for archivo in archivos {
             let partes = archivo.lastPathComponent.split(separator: "-", maxSplits: 2).map(String.init)
             guard partes.count == 3, let que = Que(rawValue: partes[0]),
-                  let tipo = Ficha.Tipo(rawValue: partes[1]), let id = UUID(uuidString: partes[2])
-            else { continue }
+                  let id = UUID(uuidString: partes[2]) else { continue }
+            if partes[1] == tipoAdjunto {
+                switch que {
+                case .guardar: guardarAdjuntos.append(id)
+                case .borrar: borrarAdjuntos.append(id)
+                }
+                continue
+            }
+            guard let tipo = Ficha.Tipo(rawValue: partes[1]) else { continue }
             switch que {
             case .guardar: guardar.append(Ficha.Clave(tipo, id))
             case .borrar: borrar.append(Ficha.Clave(tipo, id))
             }
         }
-        return (guardar, borrar, archivos)
+        return (guardar, borrar, guardarAdjuntos, borrarAdjuntos, archivos)
     }
 
     public static func olvidar(_ archivos: [URL]) {

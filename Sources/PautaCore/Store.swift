@@ -606,6 +606,11 @@ public final class Store {
     /// Avisa de las lápidas caducadas que se barren, para borrarlas también
     /// del servidor.
     public var alPurgar: (([Ficha.Clave]) -> Void)?
+    /// Avisa del fichero de un adjunto recién copiado, para subirlo.
+    public var alAdjuntar: ((UUID) -> Void)?
+    /// Avisa de los adjuntos caducados que se barren, para borrarlos del
+    /// servidor también.
+    public var alPurgarAdjuntos: (([UUID]) -> Void)?
 
     /// A quien sincroniza, o a los apuntes si este almacén no está enganchado
     /// (el del widget, el de Siri, el de los avisos): ver `Apuntes`.
@@ -1849,6 +1854,11 @@ public final class Store {
             try fm.copyItem(at: origen, to: destino)
         }
         mutateItem(item.id) { $0.adjuntos.append(adjunto) }
+        if !inMemory {
+            if let alAdjuntar { alAdjuntar(adjunto.id) } else {
+                Apuntes.apuntar(guardarAdjuntos: [adjunto.id], en: root)
+            }
+        }
         return adjunto
     }
 
@@ -1884,7 +1894,7 @@ public final class Store {
         for item in items + borradas {
             for adjunto in item.adjuntos { duenos[adjunto.id] = item }
         }
-        var borrados = 0
+        var borrados: [UUID] = []
         for carpeta in carpetas {
             guard let id = UUID(uuidString: carpeta.lastPathComponent) else { continue }
             let sobra: Bool
@@ -1895,9 +1905,16 @@ public final class Store {
                     .creationDate ?? ahora
                 sobra = ahora.timeIntervalSince(llego) >= Item.vidaDeLosAdjuntos
             }
-            if sobra, (try? fm.removeItem(at: carpeta)) != nil { borrados += 1 }
+            if sobra, (try? fm.removeItem(at: carpeta)) != nil { borrados.append(id) }
         }
-        return borrados
+        // Del servidor también: cada aparato barre lo mismo por su cuenta, y
+        // borrar allí algo que otro ya borró no hace nada.
+        if !borrados.isEmpty {
+            if let alPurgarAdjuntos { alPurgarAdjuntos(borrados) } else {
+                Apuntes.apuntar(borrarAdjuntos: borrados, en: root)
+            }
+        }
+        return borrados.count
     }
 
     // MARK: - Listas de comprobación

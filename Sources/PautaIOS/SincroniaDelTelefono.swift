@@ -56,6 +56,8 @@ final class SincroniaDelTelefono {
         guard let sincronia, store.storageURL == sincronia.raiz else { return }
         store.alEscribir = { sincronia.escrito($0) }
         store.alPurgar = { sincronia.purgadas($0) }
+        store.alAdjuntar = { sincronia.adjuntoGuardado($0) }
+        store.alPurgarAdjuntos = { sincronia.adjuntosPurgados($0) }
     }
 
     /// Lo que trajo el cruce con el contenedor de iCloud, también a CloudKit:

@@ -19,6 +19,8 @@ private final class ServidorDeMentira {
     var registros: [Ficha.Clave: Version] = [:]
     var borrados: [(clave: Ficha.Clave, orden: Int)] = []
     var orden = 0
+    /// Los adjuntos: su nombre y el contenido del fichero.
+    var adjuntos: [UUID: (nombre: String, datos: Data)] = [:]
 
     func guardar(_ ficha: Ficha) -> Int {
         orden += 1
@@ -90,6 +92,37 @@ private final class MotorDeMentira: MotorDeSincronia {
         porBorrar = []
     }
 
+    var adjuntosPorSubir: Set<UUID> = []
+    var adjuntosPorBorrar: Set<UUID> = []
+
+    func apuntarAdjuntos(guardar: [UUID], borrar: [UUID]) {
+        adjuntosPorSubir.formUnion(guardar)
+        adjuntosPorBorrar.formUnion(borrar)
+        adjuntosPorSubir.subtract(borrar)
+    }
+
+    func conoceAdjunto(_ id: UUID) -> Bool { servidor.adjuntos[id] != nil }
+
+    /// Sube y borra los adjuntos apuntados, y trae los que este aparato no
+    /// tiene. Va aparte de `enviar` y `traer` para no tocar las pruebas de
+    /// las fichas.
+    func sincronizarAdjuntos() {
+        for id in adjuntosPorSubir {
+            guard let fichero = sincronia.adjuntoParaSubir(id),
+                  let datos = try? Data(contentsOf: fichero) else { continue }
+            servidor.adjuntos[id] = (fichero.lastPathComponent, datos)
+        }
+        adjuntosPorSubir = []
+        for id in adjuntosPorBorrar { servidor.adjuntos[id] = nil }
+        adjuntosPorBorrar = []
+        for (id, adjunto) in servidor.adjuntos {
+            let temporal = FileManager.default.temporaryDirectory
+                .appendingPathComponent("pauta-asset-\(UUID().uuidString)")
+            try? adjunto.datos.write(to: temporal)
+            sincronia.adjuntoRecibido(id, nombre: adjunto.nombre, fichero: temporal)
+        }
+    }
+
     func traer() async throws {
         guard enLinea else { throw SinRed() }
         let r = servidor.cambios(desde: marca)
@@ -118,6 +151,8 @@ private final class Aparato {
         sincronia.motor = motor
         store.alEscribir = { [sincronia] in sincronia.escrito($0) }
         store.alPurgar = { [sincronia] in sincronia.purgadas($0) }
+        store.alAdjuntar = { [sincronia] in sincronia.adjuntoGuardado($0) }
+        store.alPurgarAdjuntos = { [sincronia] in sincronia.adjuntosPurgados($0) }
         sincronia.alTraer = { [store] in store.reload() }
         sincronia.cuenta(cuenta)
     }
@@ -700,5 +735,108 @@ struct CopiasDeConflictoTests {
         #expect(Puente.originalDeLaCopia("\(id) 2.json") == "\(id).json")
         #expect(Puente.originalDeLaCopia("\(id) (3).json") == "\(id).json")
         #expect(Puente.originalDeLaCopia("\(id).json") == nil)
+    }
+}
+
+// MARK: - Los adjuntos
+
+@MainActor
+struct AdjuntosPorCloudKitTests {
+    /// Un fichero de verdad para adjuntar.
+    private func fichero(_ texto: String, nombre: String = "nota.txt") throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pauta-origen-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(nombre)
+        try Data(texto.utf8).write(to: url)
+        return url
+    }
+
+    /// Lo que se adjunta en un aparato llega al otro con su nombre y su
+    /// contenido, sin pasar por el contenedor de iCloud.
+    @Test func whatOneAttachesTheOtherGets() async throws {
+        let servidor = ServidorDeMentira()
+        let a = Aparato(servidor), b = Aparato(servidor)
+        let t = a.store.addItem(title: "Con fichero", in: .today)
+        let adjunto = try a.store.adjuntar(try fichero("hola", nombre: "ticket.txt"), a: t)
+        try await a.sincronizar()
+        a.motor.sincronizarAdjuntos()
+        try await b.sincronizar()
+        b.motor.sincronizarAdjuntos()
+
+        let recibido = try #require(b.tarea(t.id)?.adjuntos.first)
+        #expect(recibido.id == adjunto.id)
+        let url = b.store.url(de: recibido)
+        #expect(url.lastPathComponent == "ticket.txt")
+        #expect(try String(contentsOf: url, encoding: .utf8) == "hola")
+    }
+
+    /// Los adjuntos de antes —los que solo viajaban por el contenedor— suben
+    /// al arrancar, porque el servidor no los conoce. Los que ya tiene, no.
+    @Test func theOldOnesGoUpOnce() throws {
+        let servidor = ServidorDeMentira()
+        let a = Aparato(servidor)
+        let id = UUID()
+        let carpeta = Sincronia.carpetaDeAdjuntos(en: a.raiz).appendingPathComponent(id.uuidString)
+        try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
+        try Data("de antes".utf8).write(to: carpeta.appendingPathComponent("viejo.pdf"))
+
+        a.sincronia.subirAdjuntosQueFalten()
+        #expect(a.motor.adjuntosPorSubir == [id])
+        a.motor.sincronizarAdjuntos()
+        #expect(servidor.adjuntos[id]?.nombre == "viejo.pdf")
+
+        a.sincronia.subirAdjuntosQueFalten()
+        #expect(a.motor.adjuntosPorSubir.isEmpty, "ya está en el servidor")
+    }
+
+    /// Lo que caduca se barre aquí y se borra del servidor también.
+    @Test func expiredOnesLeaveTheServer() async throws {
+        let servidor = ServidorDeMentira()
+        let a = Aparato(servidor)
+        let t = a.store.addItem(title: "Hecha hace tiempo", in: .today)
+        let adjunto = try a.store.adjuntar(try fichero("viejo"), a: t)
+        a.motor.sincronizarAdjuntos()
+        #expect(servidor.adjuntos[adjunto.id] != nil)
+
+        var hecha = try #require(a.tarea(t.id))
+        hecha.isCompleted = true
+        hecha.completedAt = Date().addingTimeInterval(-(Item.vidaDeLosAdjuntos + 3600))
+        a.store.update(hecha)
+        #expect(a.store.purgarAdjuntos() == 1)
+        a.motor.sincronizarAdjuntos()
+        #expect(servidor.adjuntos[adjunto.id] == nil)
+    }
+
+    /// Uno que ya está aquí no se pisa: los adjuntos no cambian.
+    @Test func aReceivedOneNeverOverwrites() throws {
+        let servidor = ServidorDeMentira()
+        let a = Aparato(servidor)
+        let t = a.store.addItem(title: "x", in: .today)
+        let adjunto = try a.store.adjuntar(try fichero("el bueno"), a: t)
+        let otro = try fichero("otro")
+        #expect(!a.sincronia.adjuntoRecibido(adjunto.id, nombre: "nota.txt", fichero: otro))
+        #expect(try String(contentsOf: a.store.url(de: adjunto), encoding: .utf8) == "el bueno")
+    }
+
+    /// Un almacén sin enganchar apunta sus adjuntos y sus barridos, y la app
+    /// los recoge: el que arranca barre los caducados antes de engancharse.
+    @Test func unhookedStoresNoteThem() throws {
+        let servidor = ServidorDeMentira()
+        let a = Aparato(servidor)
+        try FileManager.default.createDirectory(
+            at: MudanzaACloudKit.carpetaDelEstado(en: a.raiz), withIntermediateDirectories: true)
+        let suelto = Store(root: a.raiz)
+        let t = suelto.addItem(title: "x", in: .today)
+        let adjunto = try suelto.adjuntar(try fichero("y"), a: t)
+        #expect(Apuntes.recoger(en: a.raiz).guardarAdjuntos == [adjunto.id])
+
+        a.sincronia.recogerApuntes()
+        #expect(a.motor.adjuntosPorSubir.contains(adjunto.id))
+        #expect(Apuntes.recoger(en: a.raiz).archivos.isEmpty)
+
+        Apuntes.apuntar(borrarAdjuntos: [adjunto.id], en: a.raiz)
+        a.sincronia.recogerApuntes()
+        #expect(a.motor.adjuntosPorBorrar == [adjunto.id])
     }
 }

@@ -13,6 +13,11 @@ public protocol MotorDeSincronia: AnyObject {
     func apuntar(guardar: [Ficha.Clave], borrar: [Ficha.Clave])
     func enviar() async throws
     func traer() async throws
+    /// Lo mismo para los ficheros adjuntos, por su identificador. No cambian
+    /// nunca: se suben una vez y se borran cuando caducan.
+    func apuntarAdjuntos(guardar: [UUID], borrar: [UUID])
+    /// Si el servidor ya tiene este adjunto, según lo que vio este aparato.
+    func conoceAdjunto(_ id: UUID) -> Bool
 }
 
 /// La sincronía con CloudKit de una carpeta de datos (docs/plan-cloudkit.md).
@@ -103,6 +108,7 @@ public final class Sincronia {
             estado = .activa
             if volvia { subirTodo() }
             recogerApuntes()
+            subirAdjuntosQueFalten()
         case let antes?:
             estado = .otraCuenta(antes: antes, ahora: id)
         }
@@ -138,6 +144,7 @@ public final class Sincronia {
     public func subirTodo() {
         guard puedeSubir else { return }
         motor?.apuntar(guardar: Sincronia.claves(en: raiz), borrar: [])
+        motor?.apuntarAdjuntos(guardar: Sincronia.adjuntos(en: raiz), borrar: [])
     }
 
     static func claves(en raiz: URL) -> [Ficha.Clave] {
@@ -184,7 +191,89 @@ public final class Sincronia {
         let r = Apuntes.recoger(en: raiz)
         guard !r.archivos.isEmpty else { return }
         motor?.apuntar(guardar: r.guardar, borrar: r.borrar)
+        motor?.apuntarAdjuntos(guardar: r.guardarAdjuntos, borrar: r.borrarAdjuntos)
         Apuntes.olvidar(r.archivos)
+    }
+
+    // MARK: - Los adjuntos
+
+    /// La carpeta de los ficheros adjuntos: `adjuntos/<id>/<nombre>`.
+    static func carpetaDeAdjuntos(en raiz: URL) -> URL {
+        raiz.appendingPathComponent("adjuntos", isDirectory: true)
+    }
+
+    /// Los adjuntos que hay en la carpeta, con su fichero dentro.
+    static func adjuntos(en raiz: URL) -> [UUID] {
+        let carpetas = (try? FileManager.default.contentsOfDirectory(
+            at: carpetaDeAdjuntos(en: raiz), includingPropertiesForKeys: nil)) ?? []
+        return carpetas.compactMap { carpeta in
+            guard let id = UUID(uuidString: carpeta.lastPathComponent),
+                  fichero(de: id, en: raiz) != nil else { return nil }
+            return id
+        }
+    }
+
+    /// El fichero de un adjunto, si está. Uno por carpeta: los adjuntos no se
+    /// cambian, y la carpeta lleva el identificador para que el nombre pueda
+    /// repetirse entre adjuntos.
+    static func fichero(de id: UUID, en raiz: URL) -> URL? {
+        let carpeta = carpetaDeAdjuntos(en: raiz).appendingPathComponent(id.uuidString, isDirectory: true)
+        let dentro = (try? FileManager.default.contentsOfDirectory(
+            at: carpeta, includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles])) ?? []
+        return dentro.first {
+            (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+        }
+    }
+
+    /// El almacén copió el fichero de un adjunto.
+    public func adjuntoGuardado(_ id: UUID) {
+        guard puedeSubir else { return Apuntes.apuntar(guardarAdjuntos: [id], en: raiz) }
+        motor?.apuntarAdjuntos(guardar: [id], borrar: [])
+    }
+
+    /// El almacén barrió estos adjuntos caducados.
+    public func adjuntosPurgados(_ ids: [UUID]) {
+        guard !ids.isEmpty else { return }
+        guard puedeSubir else { return Apuntes.apuntar(borrarAdjuntos: ids, en: raiz) }
+        motor?.apuntarAdjuntos(guardar: [], borrar: ids)
+    }
+
+    /// Sube los adjuntos de la carpeta que el servidor todavía no tiene.
+    ///
+    /// Es lo que lleva a CloudKit los adjuntos de antes —los que solo viajaban
+    /// por el contenedor de iCloud— y los que trae el cruce con el contenedor
+    /// durante la transición, que no pasan por el almacén. Se mira al arrancar
+    /// con la cuenta de siempre: los adjuntos son pocos, y saber si el
+    /// servidor los tiene no cuesta red.
+    public func subirAdjuntosQueFalten() {
+        guard puedeSubir, let motor else { return }
+        let faltan = Sincronia.adjuntos(en: raiz).filter { !motor.conoceAdjunto($0) }
+        if !faltan.isEmpty { motor.apuntarAdjuntos(guardar: faltan, borrar: []) }
+    }
+
+    /// El fichero que hay que subir para este adjunto, o `nil` si ya no está
+    /// —caducó, o nunca llegó a copiarse—.
+    public func adjuntoParaSubir(_ id: UUID) -> URL? {
+        Sincronia.fichero(de: id, en: raiz)
+    }
+
+    /// Un adjunto que llega del servidor. Si aquí ya está, no se toca: no
+    /// cambian nunca. Devuelve si lo dejó en la carpeta.
+    @discardableResult
+    public func adjuntoRecibido(_ id: UUID, nombre: String, fichero: URL) -> Bool {
+        guard Sincronia.fichero(de: id, en: raiz) == nil else { return false }
+        let carpeta = Sincronia.carpetaDeAdjuntos(en: raiz)
+            .appendingPathComponent(id.uuidString, isDirectory: true)
+        let destino = carpeta.appendingPathComponent(Adjunto.nombreSeguro(nombre))
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: carpeta, withIntermediateDirectories: true)
+            try fm.copyItem(at: fichero, to: destino)
+            return true
+        } catch {
+            return false
+        }
     }
 
     // MARK: - Lo que pide y trae el motor

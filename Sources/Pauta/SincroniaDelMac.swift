@@ -102,6 +102,8 @@ enum SincroniaDelMac {
         let m = MotorCloudKit(sincronia: s, carpeta: estado.appendingPathComponent("motor", isDirectory: true))
         store.alEscribir = { s.escrito($0) }
         store.alPurgar = { s.purgadas($0) }
+        store.alAdjuntar = { s.adjuntoGuardado($0) }
+        store.alPurgarAdjuntos = { s.adjuntosPurgados($0) }
         s.alTraer = { store.reload() }
         sincronia = s
         motor = m

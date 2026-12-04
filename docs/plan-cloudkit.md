@@ -292,6 +292,32 @@ Pendiente antes de la fase 4: **los adjuntos por CloudKit** (`CKAsset`). Hoy
 viajan solo por el contenedor, que el Puente sigue cruzando; cuando se quite
 el Puente, tienen que ir por CloudKit.
 
+### Los adjuntos por CloudKit (4 de diciembre de 2026): hechos en el código
+
+- **Un registro `Adjunto` por fichero**, en la zona `Pauta`, con el fichero en
+  `archivo` (`CKAsset`) y su nombre en `nombre`. El identificador es el del
+  adjunto. De qué tarea es no va en el registro: lo dice la tarea, que lleva la
+  lista de sus adjuntos en su JSON.
+- **No cambian nunca**: se suben una vez y no hay conflictos que resolver. Lo
+  que llega del servidor va a `adjuntos/<id>/<nombre>` solo si aquí no está.
+- **Suben** al adjuntar (`Store.alAdjuntar`) y, al arrancar con la cuenta de
+  siempre, los de la carpeta que el servidor no conoce
+  (`Sincronia.subirAdjuntosQueFalten`). Eso lleva a CloudKit los de antes, que
+  solo viajaban por el contenedor, y los que trae el cruce durante la
+  transición.
+- **Se borran del servidor** cuando caducan: el almacén los barre con la regla
+  de siempre (`Store.alPurgarAdjuntos`), igual en todos los aparatos. El que
+  arranca barre antes de engancharse a la sincronía, así que esos borrados van
+  por los apuntes (`borrar-Adjunto-<id>`).
+- Pruebas: 5 nuevas con dos aparatos de mentira (484 en total).
+- **Falta desplegar el tipo `Adjunto` en el esquema de producción.** En
+  producción el servidor no crea tipos solo: hasta desplegarlo, TestFlight, la
+  App Store y el Mac con Developer ID ven rechazada cada subida de un adjunto
+  (las tareas siguen sincronizando). Se crea en desarrollo guardando un
+  adjunto desde una compilación de Xcode, y se despliega en la consola de
+  CloudKit, *Deploy Schema Changes*. Hasta entonces los adjuntos siguen
+  llegando también por el contenedor.
+
 ## Fase 3 — El iPhone y el iPad
 
 El almacén ya es local (la carpeta del grupo), así que no hay mudanza de

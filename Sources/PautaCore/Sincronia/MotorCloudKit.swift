@@ -69,6 +69,18 @@ public final class MotorCloudKit: MotorDeSincronia, CKSyncEngineDelegate {
         enviarPronto()
     }
 
+    public func apuntarAdjuntos(guardar: [UUID], borrar: [UUID]) {
+        let cambios = guardar.map { CKSyncEngine.PendingRecordZoneChange.saveRecord(id(adjunto: $0)) }
+            + borrar.map { CKSyncEngine.PendingRecordZoneChange.deleteRecord(id(adjunto: $0)) }
+        guard !cambios.isEmpty else { return }
+        motor.state.add(pendingRecordZoneChanges: cambios)
+        enviarPronto()
+    }
+
+    public func conoceAdjunto(_ id: UUID) -> Bool {
+        conocidos[id.uuidString] != nil
+    }
+
     /// Sube en cuanto se calma la ráfaga, sin esperar a que el motor lo decida.
     ///
     /// Solo, `CKSyncEngine` agrupa y sube cuando le parece: medido el 18 de
@@ -107,6 +119,25 @@ public final class MotorCloudKit: MotorDeSincronia, CKSyncEngineDelegate {
 
     private func id(_ clave: Ficha.Clave) -> CKRecord.ID {
         CKRecord.ID(recordName: clave.id.uuidString, zoneID: Ficha.zona)
+    }
+
+    private func id(adjunto: UUID) -> CKRecord.ID {
+        CKRecord.ID(recordName: adjunto.uuidString, zoneID: Ficha.zona)
+    }
+
+    // MARK: - Los adjuntos
+
+    /// El tipo de registro de un fichero adjunto. Un registro por adjunto, en
+    /// la misma zona que las fichas, con el fichero como `CKAsset` y su nombre
+    /// al lado. De qué tarea es no hace falta: lo dice la tarea, que lleva la
+    /// lista de sus adjuntos en su JSON.
+    static let tipoAdjunto = "Adjunto"
+
+    private func registroDeAdjunto(_ uuid: UUID, fichero: URL, sobre conocido: CKRecord?) -> CKRecord {
+        let r = conocido ?? CKRecord(recordType: Self.tipoAdjunto, recordID: id(adjunto: uuid))
+        r["archivo"] = CKAsset(fileURL: fichero)
+        r["nombre"] = fichero.lastPathComponent as CKRecordValue
+        return r
     }
 
     /// La clave de un registro que solo se conoce por su identificador: el tipo
@@ -170,11 +201,23 @@ public final class MotorCloudKit: MotorDeSincronia, CKSyncEngineDelegate {
             var fichas: [Ficha] = []
             for cambio in e.modifications {
                 recordar(cambio.record)
+                if cambio.record.recordType == Self.tipoAdjunto {
+                    // Un adjunto: el fichero va a su carpeta si aquí no está.
+                    if let uuid = UUID(uuidString: cambio.record.recordID.recordName),
+                       let fichero = (cambio.record["archivo"] as? CKAsset)?.fileURL {
+                        let nombre = cambio.record["nombre"] as? String ?? fichero.lastPathComponent
+                        sincronia.adjuntoRecibido(uuid, nombre: nombre, fichero: fichero)
+                    }
+                    continue
+                }
                 if let ficha = Ficha(registro: cambio.record) { fichas.append(ficha) }
             }
             var borradas: [Ficha.Clave] = []
             for borrado in e.deletions {
                 olvidar(borrado.recordID)
+                // Un adjunto borrado allí caducó también aquí: cada aparato lo
+                // barre por su cuenta con la misma regla.
+                guard borrado.recordType != Self.tipoAdjunto else { continue }
                 if let tipo = Ficha.Tipo(rawValue: borrado.recordType),
                    let uuid = UUID(uuidString: borrado.recordID.recordName) {
                     borradas.append(Ficha.Clave(tipo, uuid))
@@ -240,6 +283,11 @@ public final class MotorCloudKit: MotorDeSincronia, CKSyncEngineDelegate {
         try? FileManager.default.createDirectory(at: temporal, withIntermediateDirectories: true)
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pendientes) { id in
             await MainActor.run {
+                // Un adjunto no es una ficha: va con su fichero.
+                if self.clave(de: id) == nil, let uuid = UUID(uuidString: id.recordName),
+                   let fichero = self.sincronia.adjuntoParaSubir(uuid) {
+                    return self.registroDeAdjunto(uuid, fichero: fichero, sobre: self.conocido(id))
+                }
                 guard let clave = self.clave(de: id), let ficha = self.sincronia.fichaParaSubir(clave) else {
                     // Ya no está: no hay nada que subir. Se quita de la cola.
                     syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(id)])
