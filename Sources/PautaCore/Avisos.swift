@@ -299,6 +299,7 @@ public enum Avisos {
 
         if !yaSePidio, await authorization() == .notDetermined {
             yaSePidio = true
+            RegistroDeArranque.apuntar("permiso avisos: pedido al reprogramar")
             await request()
         }
         let permitido = await authorization() == .authorized

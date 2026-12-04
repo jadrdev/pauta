@@ -35,7 +35,11 @@ struct PuestaAPuntoView: View {
                 while !Task.isCancelled, !pendientes.isEmpty {
                     try? await Task.sleep(for: .seconds(2))
                     guard !Task.isCancelled else { return }
-                    pendientes = await PuestaAPunto.pendientes()
+                    let ahora = await PuestaAPunto.pendientes()
+                    if ahora != pendientes {
+                        RegistroDeArranque.apuntar("tarjeta: pendientes \(ahora.map(\.rawValue))")
+                    }
+                    pendientes = ahora
                 }
             }
             // Y al volver de fuera. Un permiso se puede conceder en los ajustes
@@ -95,8 +99,11 @@ struct PuestaAPuntoView: View {
             Spacer(minLength: 8)
             Button {
                 pidiendo.insert(permiso)
+                RegistroDeArranque.apuntar("permiso \(permiso.rawValue): pedido desde la tarjeta")
+                let pedido = Date()
                 Task {
-                    await PuestaAPunto.pedir(permiso)
+                    let si = await PuestaAPunto.pedir(permiso)
+                    RegistroDeArranque.apuntar("permiso \(permiso.rawValue): respuesta \(si) tras \(String(format: "%.2f", Date().timeIntervalSince(pedido))) s")
                     alConceder(permiso)
                     // Se relee en vez de quitar la fila a mano: quien decide si
                     // sigue pendiente es el sistema.

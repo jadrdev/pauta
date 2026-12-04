@@ -46,7 +46,8 @@ enum Sincronizar {
     /// que llegaron mientras tanto —trayendo de CloudKit si alguna lo pidió—.
     /// Uno y no ninguno, porque lo que las motivó pudo pasar después de que el
     /// cruce en marcha leyera las carpetas.
-    private static func cruzarUnaVez(_ store: Store, traer: Bool, vez: Int) async -> Puente.Balance? {
+    @discardableResult
+    static func conICloud(_ store: Store, traer: Bool = false, vez: Int = 0) async -> Puente.Balance? {
         if cruzando {
             otraVez = true
             if traer { otraVezTrayendo = true }
@@ -81,8 +82,7 @@ enum Sincronizar {
     /// trae el contenedor sube a CloudKit; lo que llega de CloudKit sale al
     /// contenedor en el cruce siguiente. Gana lo más reciente en los dos lados,
     /// así que llegan a lo mismo.
-    @discardableResult
-    static func conICloud(_ store: Store, traer: Bool = false, vez: Int = 0) async -> Puente.Balance? {
+    private static func cruzarUnaVez(_ store: Store, traer: Bool, vez: Int) async -> Puente.Balance? {
         // La maqueta de las capturas no toca iCloud: llevaría sus tareas de
         // muestra a las de verdad.
         guard !Maqueta.activa else { return nil }
@@ -91,7 +91,9 @@ enum Sincronizar {
         // CloudKit primero: es lo rápido. El cruce con el contenedor lee
         // cientos de archivos y tarda segundos en el teléfono, y lo que llega
         // de CloudKit no tiene por qué esperarlo.
+        let empiezo = Date()
         await nube.sincronizar(traer: traer)
+        RegistroDeArranque.apuntar("cruce: CloudKit \(String(format: "%.2f", Date().timeIntervalSince(empiezo))) s")
         let origen = store.storageURL
         // Bloquea la primera vez: fuera del hilo principal.
         let contenedor = await Task.detached(priority: .utility) { Contenedor.documentos() }.value
@@ -123,7 +125,12 @@ enum Sincronizar {
         }.value
         // Solo se relee si algo llegó: recargar por costumbre agita las fechas
         // de todo y da trabajo a iCloud por nada.
-        if balance.traidas > 0 { store.reload() }
+        RegistroDeArranque.apuntar("cruce: contenedor \(String(format: "%.2f", Date().timeIntervalSince(empiezo))) s, \(balance.traidas) traídas, \(balance.pendientesDeBajar) sin bajar")
+        if balance.traidas > 0 {
+            let recarga = Date()
+            store.reload()
+            RegistroDeArranque.apuntar("cruce: recarga en el hilo principal \(String(format: "%.2f", Date().timeIntervalSince(recarga))) s")
+        }
         // Lo que trajo el contenedor, de un aparato que aún no usa CloudKit,
         // sube también; el motor lo envía solo en medio segundo.
         nube.traidasDelContenedor(balance.claveTraidas)

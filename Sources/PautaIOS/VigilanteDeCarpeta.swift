@@ -19,6 +19,18 @@ import PautaCore
 @MainActor
 final class VigilanteDeCarpeta {
     private var consulta: NSMetadataQuery?
+    /// La cola donde trabaja la consulta. Sin ella, `NSMetadataQuery` procesa
+    /// en el hilo principal, y en un primer arranque, con cientos de archivos
+    /// bajando de iCloud, no paraba de recibir avisos: medido en un iPad, la
+    /// respuesta a un permiso tardó 14 s en llegar mientras bajaban 427
+    /// tareas.
+    private let cola: OperationQueue = {
+        let cola = OperationQueue()
+        cola.maxConcurrentOperationCount = 1
+        cola.qualityOfService = .utility
+        cola.name = "Pauta: vigilante del contenedor"
+        return cola
+    }()
     private var observador: NSObjectProtocol?
     private var pendiente: DispatchWorkItem?
 
@@ -35,6 +47,7 @@ final class VigilanteDeCarpeta {
         let q = NSMetadataQuery()
         q.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
         q.predicate = NSPredicate(format: "%K LIKE %@", NSMetadataItemFSNameKey, "*.json")
+        q.operationQueue = cola
         observador = NotificationCenter.default.addObserver(
             forName: .NSMetadataQueryDidUpdate, object: q, queue: .main
         ) { [weak self] _ in
@@ -45,13 +58,19 @@ final class VigilanteDeCarpeta {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: trabajo)
             }
         }
-        q.start()
+        // Se arranca y se para **en su cola**, como pide `NSMetadataQuery`
+        // cuando se le da una.
+        nonisolated(unsafe) let suelta = q
+        cola.addOperation { suelta.start() }
         consulta = q
     }
 
     func parar() {
         pendiente?.cancel()
-        consulta?.stop()
+        if let consulta {
+            nonisolated(unsafe) let suelta = consulta
+            cola.addOperation { suelta.stop() }
+        }
         consulta = nil
         if let observador { NotificationCenter.default.removeObserver(observador) }
         observador = nil
