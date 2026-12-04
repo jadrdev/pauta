@@ -310,13 +310,11 @@ el Puente, tienen que ir por CloudKit.
   arranca barre antes de engancharse a la sincronía, así que esos borrados van
   por los apuntes (`borrar-Adjunto-<id>`).
 - Pruebas: 5 nuevas con dos aparatos de mentira (484 en total).
-- **Falta desplegar el tipo `Adjunto` en el esquema de producción.** En
-  producción el servidor no crea tipos solo: hasta desplegarlo, TestFlight, la
-  App Store y el Mac con Developer ID ven rechazada cada subida de un adjunto
-  (las tareas siguen sincronizando). Se crea en desarrollo guardando un
-  adjunto desde una compilación de Xcode, y se despliega en la consola de
-  CloudKit, *Deploy Schema Changes*. Hasta entonces los adjuntos siguen
-  llegando también por el contenedor.
+- **El tipo `Adjunto` está desplegado en producción** (4 de diciembre de
+  2026), con `archivo` (Asset) y `nombre` (String). En producción el servidor
+  no crea tipos solo: se dio de alta a mano en la consola de CloudKit, en
+  desarrollo, y se desplegó con *Deploy Schema Changes*. Comprobado en la
+  consola: Production ▸ Record Types ▸ Adjunto.
 
 ## Fase 3 — El iPhone y el iPad
 
