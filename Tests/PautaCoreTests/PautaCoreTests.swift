@@ -3188,147 +3188,6 @@ struct CompletarDesdeFueraTests {
     }
 }
 
-/// El puente entre dos carpetas de datos.
-///
-/// El teléfono no puede leer la carpeta del Mac por ruta, pero sí una que le
-/// des tú con el selector de archivos del sistema. Y entonces no conviene
-/// apuntar el almacén ahí: la carpeta puede no estar —el iPhone sin red, el
-/// permiso caducado— y la app tiene que seguir funcionando. Así que cada lado
-/// guarda lo suyo y esto los cruza.
-///
-/// La regla es la que ya usa la sincronización del Mac: **gana la versión
-/// modificada más recientemente**. Y se aplica archivo a archivo, que es lo que
-/// hace que dos aparatos tocando tareas distintas no se pisen nunca.
-struct PuenteTests {
-    private func carpeta() -> URL {
-        let u = FileManager.default.temporaryDirectory
-            .appendingPathComponent("pauta-puente-\(UUID().uuidString)", isDirectory: true)
-        for sub in ["items", "projects", "areas"] {
-            try? FileManager.default.createDirectory(
-                at: u.appendingPathComponent(sub), withIntermediateDirectories: true)
-        }
-        return u
-    }
-
-    /// Escribe una tarea a mano, con la fecha que haga falta para la prueba.
-    private func poner(_ carpeta: URL, id: UUID = UUID(), titulo: String,
-                       actualizada: String, borrada: String? = nil) {
-        var campos = """
-            {"id": "\(id.uuidString)", "title": "\(titulo)", "notes": "",
-             "isCompleted": false, "isSomeday": false, "position": 0,
-             "checklist": [], "tags": [],
-             "createdAt": "2026-09-01T10:00:00.000Z",
-             "updatedAt": "\(actualizada)"
-            """
-        if let borrada { campos += ", \"deletedAt\": \"\(borrada)\"" }
-        campos += "}"
-        try? Data(campos.utf8).write(
-            to: carpeta.appendingPathComponent("items/\(id.uuidString).json"))
-    }
-
-    private func titulos(_ carpeta: URL) -> [String] {
-        let dir = carpeta.appendingPathComponent("items")
-        let archivos = (try? FileManager.default.contentsOfDirectory(at: dir,
-                        includingPropertiesForKeys: nil)) ?? []
-        let d = ISODate.decodificador()
-        return archivos.filter { $0.pathExtension == "json" }
-            .compactMap { try? Data(contentsOf: $0) }
-            .compactMap { try? d.decode(Item.self, from: $0) }
-            .filter { $0.deletedAt == nil }
-            .map(\.title).sorted()
-    }
-
-    @Test func itBringsAndTakesWhatIsOnlyOnOneSide() {
-        let telefono = carpeta(), mac = carpeta()
-        defer { try? FileManager.default.removeItem(at: telefono)
-                try? FileManager.default.removeItem(at: mac) }
-        poner(telefono, titulo: "comprar pilas", actualizada: "2026-09-10T09:00:00.000Z")
-        poner(mac, titulo: "renovar el seguro", actualizada: "2026-09-10T09:00:00.000Z")
-
-        let balance = Puente.cruzar(telefono, mac)
-        #expect(titulos(telefono) == ["comprar pilas", "renovar el seguro"])
-        #expect(titulos(mac) == ["comprar pilas", "renovar el seguro"])
-        #expect(balance.traidas == 1)
-        #expect(balance.llevadas == 1)
-    }
-
-    /// Con el mismo archivo en los dos lados, gana el más reciente. Es la regla
-    /// del almacén, aplicada aquí para que no haya dos verdades.
-    @Test func theNewerVersionWins() {
-        let telefono = carpeta(), mac = carpeta()
-        defer { try? FileManager.default.removeItem(at: telefono)
-                try? FileManager.default.removeItem(at: mac) }
-        let id = UUID()
-        poner(telefono, id: id, titulo: "lo viejo", actualizada: "2026-09-10T09:00:00.000Z")
-        poner(mac, id: id, titulo: "lo nuevo", actualizada: "2026-09-10T11:00:00.000Z")
-
-        Puente.cruzar(telefono, mac)
-        #expect(titulos(telefono) == ["lo nuevo"])
-        #expect(titulos(mac) == ["lo nuevo"])
-    }
-
-    /// Y una lápida viaja como cualquier otra versión: borrar en el Mac tiene
-    /// que borrar en el teléfono, o la tarea resucitaría en el siguiente cruce.
-    @Test func aTombstoneTravels() {
-        let telefono = carpeta(), mac = carpeta()
-        defer { try? FileManager.default.removeItem(at: telefono)
-                try? FileManager.default.removeItem(at: mac) }
-        let id = UUID()
-        poner(telefono, id: id, titulo: "devolver el paquete",
-              actualizada: "2026-09-10T09:00:00.000Z")
-        poner(mac, id: id, titulo: "devolver el paquete",
-              actualizada: "2026-09-10T10:00:00.000Z", borrada: "2026-09-10T10:00:00.000Z")
-
-        Puente.cruzar(telefono, mac)
-        #expect(titulos(telefono).isEmpty)
-    }
-
-    /// Cruzar dos veces no hace nada la segunda: si no fuera así, cada cruce
-    /// tocaría archivos intactos y le daría trabajo a iCloud por nada.
-    @Test func crossingTwiceChangesNothing() {
-        let telefono = carpeta(), mac = carpeta()
-        defer { try? FileManager.default.removeItem(at: telefono)
-                try? FileManager.default.removeItem(at: mac) }
-        poner(telefono, titulo: "una", actualizada: "2026-09-10T09:00:00.000Z")
-        poner(mac, titulo: "otra", actualizada: "2026-09-10T09:00:00.000Z")
-
-        Puente.cruzar(telefono, mac)
-        let segundo = Puente.cruzar(telefono, mac)
-        #expect(segundo == Puente.Balance())
-    }
-
-    /// Lo que no es un JSON de datos se deja en paz: `.DS_Store`, y sobre todo
-    /// los marcadores `.icloud` de lo que iCloud tiene desalojado —copiar uno
-    /// sería copiar un archivo vacío encima de una tarea de verdad—.
-    @Test func itLeavesAloneWhatIsNotData() {
-        let telefono = carpeta(), mac = carpeta()
-        defer { try? FileManager.default.removeItem(at: telefono)
-                try? FileManager.default.removeItem(at: mac) }
-        try? Data("basura".utf8).write(to: mac.appendingPathComponent("items/.DS_Store"))
-        try? Data().write(to: mac.appendingPathComponent("items/.algo.json.icloud"))
-        poner(mac, titulo: "de verdad", actualizada: "2026-09-10T09:00:00.000Z")
-
-        let balance = Puente.cruzar(telefono, mac)
-        #expect(titulos(telefono) == ["de verdad"])
-        #expect(balance.traidas == 1)
-        #expect(balance.pendientesDeBajar == 1)
-    }
-
-    /// Una carpeta a medio hacer no es un error: es un Mac donde la app aún no
-    /// ha creado sus subcarpetas.
-    @Test func aHalfEmptyFolderIsNotAnError() {
-        let telefono = carpeta()
-        let vacia = FileManager.default.temporaryDirectory
-            .appendingPathComponent("pauta-vacia-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: telefono)
-                try? FileManager.default.removeItem(at: vacia) }
-        poner(telefono, titulo: "sola", actualizada: "2026-09-10T09:00:00.000Z")
-
-        let balance = Puente.cruzar(telefono, vacia)
-        #expect(balance.llevadas == 1)
-        #expect(titulos(vacia) == ["sola"])
-    }
-}
 
 /// El vistazo por el aire, camino del reloj.
 ///
@@ -3386,39 +3245,6 @@ struct SucesoraSinDuplicarTests {
         return u
     }
 
-    @Test func twoDevicesCompletingTheSameOneSpawnTheSameSuccessor() throws {
-        let unaCarpeta = carpeta(), otraCarpeta = carpeta()
-        defer { try? FileManager.default.removeItem(at: unaCarpeta)
-                try? FileManager.default.removeItem(at: otraCarpeta) }
-
-        // El Mac: una diaria con hora.
-        let mac = Store(root: unaCarpeta)
-        let diaria = mac.addItem(title: "Revisión diaria", in: .today)
-        mac.setTime(diaria, to: 20 * 60)
-        mac.setRecurrence(mac.items.first { $0.id == diaria.id }!, to: .diaria)
-
-        // El puente la lleva al teléfono.
-        Puente.cruzar(unaCarpeta, otraCarpeta)
-        let telefono = Store(root: otraCarpeta)
-        #expect(telefono.items.contains { $0.id == diaria.id })
-
-        // Y cada lado la completa por su cuenta, que es lo que pasa cuando la
-        // marcas en el Mac y el teléfono todavía no se había enterado.
-        mac.toggleComplete(mac.items.first { $0.id == diaria.id }!)
-        telefono.toggleComplete(telefono.items.first { $0.id == diaria.id }!)
-
-        // Las dos sucesoras tienen que ser **la misma**.
-        let unaSucesora = try #require(mac.items.first { $0.spawnedFrom == diaria.id })
-        let otraSucesora = try #require(telefono.items.first { $0.spawnedFrom == diaria.id })
-        #expect(unaSucesora.id == otraSucesora.id,
-                "cada aparato parió una sucesora distinta: al cruzar habrá dos")
-
-        // Y al cruzar queda una sola.
-        Puente.cruzar(unaCarpeta, otraCarpeta)
-        mac.reload()
-        let manana = mac.items.filter { $0.spawnedFrom == diaria.id && $0.deletedAt == nil }
-        #expect(manana.count == 1, "quedaron \(manana.count) sucesoras")
-    }
 
     /// Y completar dos veces la misma vuelta tampoco duplica: si la sucesora ya
     /// existe, no se crea otra.
@@ -3474,34 +3300,6 @@ struct LoBorradoNoVuelveTests {
         #expect(vueltas.isEmpty, "resucitó: \(vueltas.map(\.title))")
     }
 
-    /// Y tampoco vuelve desde el otro aparato. La lápida viaja por el puente, y
-    /// el que recibe tiene que respetarla aunque complete la madre después.
-    @Test func andItDoesNotComeBackFromTheOtherDevice() throws {
-        let aqui = carpeta(), alla = carpeta()
-        defer { try? FileManager.default.removeItem(at: aqui)
-                try? FileManager.default.removeItem(at: alla) }
-
-        let mac = Store(root: aqui)
-        let madre = mac.addItem(title: "Revisión diaria", in: .today)
-        mac.setRecurrence(mac.items.first { $0.id == madre.id }!, to: .diaria)
-        mac.toggleComplete(mac.items.first { $0.id == madre.id }!)
-        let vuelta = try #require(mac.items.first { $0.spawnedFrom == madre.id })
-        // Se borra aquí: eso deja lápida.
-        mac.delete(vuelta)
-
-        // El teléfono recibe la madre completada y la lápida de la vuelta.
-        Puente.cruzar(aqui, alla)
-        let telefono = Store(root: alla)
-        #expect(telefono.items.contains { $0.id == vuelta.id } == false)
-
-        // Y si el teléfono completa la madre por su cuenta, no la revive.
-        if let suya = telefono.items.first(where: { $0.id == madre.id }) {
-            telefono.toggleComplete(suya)   // descompletar
-            telefono.toggleComplete(telefono.items.first { $0.id == madre.id }!)
-        }
-        let revividas = telefono.items.filter { $0.id == vuelta.id }
-        #expect(revividas.isEmpty, "el teléfono resucitó la tarea borrada en el Mac")
-    }
 }
 
 /// Borrar una repetitiva se lleva sus repeticiones por hacer, y **no** las
@@ -4586,77 +4384,8 @@ struct OrdenDesdeElRelojTests {
         return url
     }
 
-    /// **El fallo.** El puente no borra nunca: copia a cada lado lo que le
-    /// falta. Así que vaciar la papelera en el Mac quita el archivo, y el
-    /// siguiente cruce con el teléfono —que sigue teniendo su copia— lo trae de
-    /// vuelta. La papelera se rellena sola y parece que el botón no funciona.
-    @Test func emptyingIsUndoneByTheNextSync() {
-        let mac = carpeta(), telefono = carpeta()
-        defer {
-            try? FileManager.default.removeItem(at: mac)
-            try? FileManager.default.removeItem(at: telefono)
-        }
 
-        let s = Store(root: mac)
-        let tarea = s.addItem(title: "Mirar lo del seguro", in: .inbox)
-        s.delete(tarea)
-        Puente.cruzar(mac, telefono)          // el teléfono se lleva la lápida
 
-        s.vaciarPapelera()
-        #expect(s.borradas.isEmpty)
-
-        Puente.cruzar(mac, telefono)          // y en el siguiente cruce…
-        s.reload()
-        #expect(s.borradas.isEmpty, "la lápida volvió del teléfono")
-    }
-
-    /// Y el teléfono también se entera: vaciar no es una decisión local, es un
-    /// dato que viaja. Si allí siguiera en la papelera, la volvería a mandar.
-    @Test func theOtherSideEmptiesToo() {
-        let mac = carpeta(), telefono = carpeta()
-        defer {
-            try? FileManager.default.removeItem(at: mac)
-            try? FileManager.default.removeItem(at: telefono)
-        }
-
-        let s = Store(root: mac)
-        let tarea = s.addItem(title: "Mirar lo del seguro", in: .inbox)
-        s.delete(tarea)
-        Puente.cruzar(mac, telefono)
-
-        s.vaciarPapelera()
-        Puente.cruzar(mac, telefono)
-        #expect(Store(root: telefono).borradas.isEmpty, "el teléfono sigue con ella")
-    }
-
-    /// **El segundo fallo**, el del 23 de septiembre de 2026. Vaciar caduca la
-    /// lápida, y la limpieza del siguiente arranque la barría en el acto
-    /// porque solo miraba la fecha de borrado. Si el Mac se reabre antes de
-    /// que el teléfono cruce —las dos apps abiertas a la vez basta—, al Mac le
-    /// falta el archivo y el teléfono le devuelve su copia sin caducar.
-    @Test func reopeningBeforeTheOtherSideSyncsDoesNotRefillTheTrash() {
-        let mac = carpeta(), telefono = carpeta()
-        defer {
-            try? FileManager.default.removeItem(at: mac)
-            try? FileManager.default.removeItem(at: telefono)
-        }
-
-        let s = Store(root: mac)
-        let tarea = s.addItem(title: "Mirar lo del seguro", in: .inbox)
-        let proyecto = s.addProject(name: "Cursillo")
-        s.delete(tarea)
-        s.delete(proyecto)
-        Puente.cruzar(mac, telefono)
-
-        s.vaciarPapelera()
-        _ = Store(root: mac)                  // el Mac se reabre y limpia…
-        Puente.cruzar(mac, telefono)          // …y luego cruza el teléfono
-
-        let reabierto = Store(root: mac)
-        #expect(reabierto.borradas.isEmpty, "la tarea volvió del teléfono")
-        #expect(reabierto.proyectosBorrados.isEmpty, "el proyecto volvió del teléfono")
-        #expect(Store(root: telefono).borradas.isEmpty)
-    }
 
     /// Una lápida caducada no sale en la papelera aunque su archivo siga ahí:
     /// está esperando a que la barran, no esperando a que la recuperes.
@@ -4895,32 +4624,6 @@ struct OrdenDesdeElRelojTests {
         return url
     }
 
-    @Test func openingWithAStaleCopyDoesNotUncompleteWhatTheOtherSideDid() {
-        let mac = carpeta(), telefono = carpeta()
-        defer {
-            try? FileManager.default.removeItem(at: mac)
-            try? FileManager.default.removeItem(at: telefono)
-        }
-
-        let enElMac = Store(root: mac)
-        let tarea = enElMac.addItem(title: "Revisar fondos", in: .today)
-        Puente.cruzar(mac, telefono)
-
-        // Cada aparato apunta una a la vez: las dos caen en la misma posición.
-        _ = enElMac.addItem(title: "Del Mac", in: .inbox)
-        _ = Store(root: telefono).addItem(title: "Del teléfono", in: .inbox)
-        Puente.cruzar(mac, telefono)
-
-        // Se tacha en el Mac, y el teléfono se abre antes de cruzar.
-        enElMac.reload()
-        enElMac.toggleComplete(tarea)
-        _ = Store(root: telefono)
-        Puente.cruzar(mac, telefono)
-
-        enElMac.reload()
-        #expect(enElMac.items.first { $0.id == tarea.id }?.isCompleted == true,
-                "el teléfono la destachó al abrirse")
-    }
 
     /// Sin renumerar al abrir, arrastrar entre dos empatadas tiene que seguir
     /// moviendo la tarea: el punto medio entre dos iguales es el mismo número.
@@ -4978,50 +4681,6 @@ struct OrdenDesdeElRelojTests {
     }
 }
 
-/// Un archivo a medio bajar existe: no se le puede copiar encima lo del otro
-/// lado.
-///
-/// Pasó el 25 de septiembre de 2026. La «Revisión diaria» del 24 se tachó y
-/// nació la del 25; el teléfono cruzó antes de que iCloud le bajara la versión
-/// tachada, la dio por ausente y le copió encima la suya, sin tachar. Quedaron
-/// dos: la de ayer, atrasada, y la de hoy.
-@MainActor @Suite struct LoAMedioBajarNoSePisaTests {
-
-    private func carpeta() -> URL {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("pauta-amedias-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
-
-    @Test func aFileStillDownloadingIsNotOverwrittenWithAnOlderCopy() throws {
-        let mac = carpeta(), telefono = carpeta()
-        defer {
-            try? FileManager.default.removeItem(at: mac)
-            try? FileManager.default.removeItem(at: telefono)
-        }
-
-        let enElMac = Store(root: mac)
-        let tarea = enElMac.addItem(title: "Revisión diaria", in: .today)
-        Puente.cruzar(telefono, mac)
-        enElMac.toggleComplete(tarea)
-
-        // Lo tachado está en el Mac, pero en el teléfono aún no ha bajado.
-        let archivo = mac.appendingPathComponent("items/\(tarea.id.uuidString).json")
-        let balance = Puente.cruzar(telefono, mac, enLocal: {
-            !($0.lastPathComponent == archivo.lastPathComponent
-              && $0.path.hasSuffix(mac.lastPathComponent + "/items/" + archivo.lastPathComponent))
-        })
-
-        #expect(balance.llevadas == 0, "le copió encima la copia vieja")
-        #expect(balance.pendientesDeBajar == 1)
-        #expect(Store(root: mac).items.first { $0.id == tarea.id }?.isCompleted == true)
-
-        // Y cuando baja, llega al teléfono como siempre.
-        Puente.cruzar(telefono, mac)
-        #expect(Store(root: telefono).items.first { $0.id == tarea.id }?.isCompleted == true)
-    }
-}
 
 /// La copia de seguridad del día y volver a ella.
 @MainActor @Suite struct CopiasTests {
@@ -5153,27 +4812,6 @@ struct OrdenDesdeElRelojTests {
         #expect(s.items.contains { $0.id == despues.id })
     }
 
-    /// Y viaja: el otro aparato acaba igual, porque lo restaurado lleva fecha
-    /// nueva y gana en el cruce.
-    @Test func theRestoreReachesTheOtherDevice() {
-        let mac = carpeta(), telefono = carpeta()
-        defer {
-            try? FileManager.default.removeItem(at: mac)
-            try? FileManager.default.removeItem(at: telefono)
-        }
-        let s = Store(root: mac)
-        let tarea = s.addItem(title: "Revisión diaria", in: .today)
-        let copia = s.instantanea()
-        s.toggleComplete(tarea)
-        let nueva = s.addItem(title: "Apuntada después", in: .inbox)
-        Puente.cruzar(telefono, mac)
-
-        s.restaurar(copia)
-        Puente.cruzar(telefono, mac)
-        let alla = Store(root: telefono)
-        #expect(alla.items.first { $0.id == tarea.id }?.isCompleted == false)
-        #expect(!alla.items.contains { $0.id == nueva.id })
-    }
 
     /// Lo que ya estaba igual no se reescribe: restaurar la copia de hace un
     /// momento no debe mover ni un archivo.
@@ -5705,47 +5343,7 @@ struct AdjuntosTests {
         #expect(store.purgarAdjuntos(ahora: .now.addingTimeInterval(Retention.tombstones + 60)) == 1)
     }
 
-    @Test func theBridgeCarriesTheFilesBothWays() throws {
-        let aqui = carpeta(), alla = carpeta()
-        defer { try? FileManager.default.removeItem(at: aqui)
-                try? FileManager.default.removeItem(at: alla) }
-        let mac = Store(root: aqui)
-        let item = mac.addItem(title: "Pagar la luz", in: .today)
-        let adjunto = try mac.adjuntar(try fichero(en: aqui), a: item)
 
-        let balance = Puente.cruzar(aqui, alla)
-        let telefono = Store(root: alla)
-        #expect(FileManager.default.fileExists(atPath: telefono.url(de: adjunto).path))
-        #expect(balance.llevadas == 2)  // la tarea y su fichero
-
-        // Y al revés: lo adjuntado en el teléfono llega al Mac.
-        let otro = try telefono.adjuntar(try fichero("foto.jpg", en: alla),
-                                         a: telefono.items.first { $0.id == item.id }!)
-        Puente.cruzar(aqui, alla)
-        #expect(FileManager.default.fileExists(atPath: mac.url(de: otro).path))
-
-        // Cruzar otra vez no mueve nada.
-        #expect(Puente.cruzar(aqui, alla) == Puente.Balance())
-    }
-
-    /// Lo caducado no cruza: si cruzara, el lado que ya lo limpió lo
-    /// recuperaría en cada cruce y no se acabaría de borrar nunca.
-    @Test func theBridgeDoesNotBringBackWhatExpired() throws {
-        let aqui = carpeta(), alla = carpeta()
-        defer { try? FileManager.default.removeItem(at: aqui)
-                try? FileManager.default.removeItem(at: alla) }
-        let mac = Store(root: aqui)
-        let item = mac.addItem(title: "Pagar la luz", in: .today)
-        let adjunto = try mac.adjuntar(try fichero(en: aqui), a: item)
-        var hecha = try #require(mac.items.first { $0.id == item.id })
-        hecha.isCompleted = true
-        hecha.completedAt = .now.addingTimeInterval(-semana - 60)
-        mac.update(hecha)
-
-        Puente.cruzar(aqui, alla)
-        let telefono = Store(root: alla)
-        #expect(!FileManager.default.fileExists(atPath: telefono.url(de: adjunto).path))
-    }
 
     @Test func unsafeNamesAreCleaned() {
         #expect(Adjunto.nombreSeguro("a/b:c.pdf") == "a-b-c.pdf")
@@ -5843,241 +5441,8 @@ struct ProyectoNombradoTests {
     }
 }
 
-/// La copia de antes de la mudanza: o entera y comprobada, o nada.
-@Suite struct ResguardoTests {
-    private func tempDir(_ nombre: String) -> URL {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PautaResguardo-\(nombre)-\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
 
-    /// Una carpeta de datos con un poco de todo: tareas, proyectos, un adjunto
-    /// en su subcarpeta, una copia diaria y la basura que deja el Finder.
-    private func carpetaDeDatos() throws -> URL {
-        let raiz = tempDir("origen")
-        let fm = FileManager.default
-        for (ruta, texto) in [("items/a.json", "{\"t\":1}"), ("projects/p.json", "{\"p\":1}"),
-                              ("adjuntos/X/factura.pdf", "%PDF-falso"),
-                              ("copias/Pauta-2026-11-08.json.gz", "gz"), (".DS_Store", "basura")] {
-            let url = raiz.appendingPathComponent(ruta)
-            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try texto.write(to: url, atomically: true, encoding: .utf8)
-        }
-        return raiz
-    }
 
-    /// Pedir una descarga, como iCloud: lo pedido acaba estando.
-    private final class Nube: @unchecked Sendable {
-        private let cerrojo = NSLock()
-        private var bajados: Set<String> = []
-        let nuncaBaja: Set<String>
-        init(nuncaBaja: Set<String> = []) { self.nuncaBaja = nuncaBaja }
-        func pedir(_ url: URL) {
-            cerrojo.withLock { _ = bajados.insert(url.lastPathComponent) }
-        }
-        func enLocal(_ url: URL) -> Bool {
-            let nombre = url.lastPathComponent
-            if nuncaBaja.contains(nombre) { return false }
-            if nombre == "a.json" { return cerrojo.withLock { bajados.contains(nombre) } }
-            return true
-        }
-    }
-
-    @Test func copiesEverythingAndLeavesAReadme() async throws {
-        let origen = try carpetaDeDatos()
-        let destino = tempDir("destino").appendingPathComponent("Pauta antes de la mudanza")
-        let r = try await Mudanza.resguardar(origen, en: destino, enLocal: { _ in true })
-        #expect(r.carpeta == destino)
-        #expect(r.archivos == 4)
-        let fm = FileManager.default
-        #expect(try String(contentsOf: destino.appendingPathComponent("adjuntos/X/factura.pdf"),
-                           encoding: .utf8) == "%PDF-falso")
-        #expect(fm.fileExists(atPath: destino.appendingPathComponent("LEEME.txt").path))
-        // Lo oculto no se lleva, y no queda la carpeta provisional.
-        #expect(!fm.fileExists(atPath: destino.appendingPathComponent(".DS_Store").path))
-        let hermanos = try fm.contentsOfDirectory(atPath: destino.deletingLastPathComponent().path)
-        #expect(hermanos == ["Pauta antes de la mudanza"])
-    }
-
-    @Test func waitsForWhatICloudHadNotDownloaded() async throws {
-        let origen = try carpetaDeDatos()
-        let destino = tempDir("destino").appendingPathComponent("copia")
-        let nube = Nube()
-        let r = try await Mudanza.resguardar(origen, en: destino, espera: .seconds(5),
-                                             enLocal: nube.enLocal, pedirBajada: nube.pedir)
-        #expect(r.archivos == 4)
-        #expect(FileManager.default.fileExists(atPath: destino.appendingPathComponent("items/a.json").path))
-    }
-
-    /// Si algo no baja, no hay copia: ni a medias ni con el nombre bueno. Y dice
-    /// qué faltó, para que se sepa qué esperar.
-    @Test func givesUpSayingWhatDidNotDownload() async throws {
-        let origen = try carpetaDeDatos()
-        let padre = tempDir("destino")
-        let destino = padre.appendingPathComponent("copia")
-        let nube = Nube(nuncaBaja: ["p.json"])
-        await #expect(throws: Mudanza.Fallo.sinBajar(["projects/p.json"])) {
-            try await Mudanza.resguardar(origen, en: destino, espera: .milliseconds(700),
-                                         enLocal: nube.enLocal, pedirBajada: nube.pedir)
-        }
-        #expect(try FileManager.default.contentsOfDirectory(atPath: padre.path).isEmpty)
-    }
-
-    /// Una copia anterior no se pisa: la nueva va al lado, con número.
-    @Test func neverOverwritesAnEarlierCopy() async throws {
-        let origen = try carpetaDeDatos()
-        let destino = tempDir("destino").appendingPathComponent("copia")
-        try FileManager.default.createDirectory(at: destino, withIntermediateDirectories: true)
-        try "la de ayer".write(to: destino.appendingPathComponent("ayer.txt"), atomically: true, encoding: .utf8)
-        let r = try await Mudanza.resguardar(origen, en: destino, enLocal: { _ in true })
-        #expect(r.carpeta.lastPathComponent == "copia 2")
-        #expect(try String(contentsOf: destino.appendingPathComponent("ayer.txt"), encoding: .utf8) == "la de ayer")
-    }
-}
-
-/// La mudanza de la carpeta de iCloud Drive al contenedor: un cruce que se
-/// puede repetir, y una comprobación que decide si se cambia de carpeta.
-@MainActor
-@Suite struct MudanzaTests {
-    private func tempDir(_ nombre: String) -> URL {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PautaMudanza-\(nombre)-\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
-
-    /// Una carpeta vieja con un poco de todo: tareas, un proyecto, un área, un
-    /// adjunto y una copia diaria.
-    private func carpetaVieja() throws -> (URL, Store) {
-        let vieja = tempDir("vieja")
-        let store = Store(root: vieja)
-        let tarea = store.addItem(title: "Llevar el coche a la revisión", in: .inbox)
-        store.addItem(title: "Renovar el pasaporte", in: .inbox)
-        store.addProject(name: "Casa")
-        store.addArea(name: "Personal")
-        let factura = tempDir("factura").appendingPathComponent("factura.pdf")
-        try "%PDF".write(to: factura, atomically: true, encoding: .utf8)
-        try store.adjuntar(factura, a: tarea)
-        let copias = vieja.appendingPathComponent("copias", isDirectory: true)
-        try FileManager.default.createDirectory(at: copias, withIntermediateDirectories: true)
-        try "gz".write(to: copias.appendingPathComponent("Pauta-2026-11-08.json.gz"),
-                       atomically: true, encoding: .utf8)
-        return (vieja, store)
-    }
-
-    @Test func theFirstMoveCarriesEverything() throws {
-        let (vieja, _) = try carpetaVieja()
-        let contenedor = tempDir("contenedor")
-        let r = Mudanza.mudar(desde: vieja, a: contenedor, enLocal: { _ in true })
-        #expect(r.cuadra)
-        #expect(r.copias == 1)
-        let nuevo = Store(root: contenedor)
-        #expect(Set(nuevo.items.map(\.title)) == ["Llevar el coche a la revisión", "Renovar el pasaporte"])
-        #expect(nuevo.projects.map(\.name) == ["Casa"])
-        #expect(nuevo.areas.map(\.name) == ["Personal"])
-        let adjunto = try #require(nuevo.items.flatMap { $0.adjuntosVigentes() }.first)
-        #expect(FileManager.default.fileExists(atPath: nuevo.url(de: adjunto).path))
-    }
-
-    /// Repetirla no mueve nada ni estropea nada: es lo que permite reintentar
-    /// una mudanza cortada, o que dos Mac se muden a la vez.
-    @Test func repeatingItChangesNothing() throws {
-        let (vieja, _) = try carpetaVieja()
-        let contenedor = tempDir("contenedor")
-        Mudanza.mudar(desde: vieja, a: contenedor, enLocal: { _ in true })
-        let otra = Mudanza.mudar(desde: vieja, a: contenedor, enLocal: { _ in true })
-        #expect(otra.balance.llevadas == 0 && otra.balance.traidas == 0 && otra.copias == 0)
-        #expect(otra.cuadra)
-    }
-
-    @Test func anInterruptedMoveIsCompletedNextTime() throws {
-        let (vieja, _) = try carpetaVieja()
-        let contenedor = tempDir("contenedor")
-        // Cortada a medias: solo llegó una tarea.
-        let items = vieja.appendingPathComponent("items")
-        let una = try #require(try FileManager.default.contentsOfDirectory(atPath: items.path).first)
-        try FileManager.default.createDirectory(at: contenedor.appendingPathComponent("items"),
-                                                withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: items.appendingPathComponent(una),
-                                         to: contenedor.appendingPathComponent("items/\(una)"))
-        #expect(!Mudanza.discrepancias(entre: vieja, y: contenedor, enLocal: { _ in true }).isEmpty)
-        #expect(Mudanza.mudar(desde: vieja, a: contenedor, enLocal: { _ in true }).cuadra)
-        #expect(Store(root: contenedor).items.count == 2)
-    }
-
-    /// Lo que otro aparato ya llevó al contenedor y es más nuevo no se pisa: la
-    /// mudanza es un cruce, y además lo trae a la carpeta vieja.
-    @Test func aNewerVersionInTheContainerWins() throws {
-        let (vieja, store) = try carpetaVieja()
-        let contenedor = tempDir("contenedor")
-        Mudanza.mudar(desde: vieja, a: contenedor, enLocal: { _ in true })
-        let enElContenedor = Store(root: contenedor)
-        let tarea = try #require(enElContenedor.items.first { $0.title == "Renovar el pasaporte" })
-        var hecha = tarea
-        hecha.title = "Renovar el pasaporte y el DNI"
-        enElContenedor.update(hecha)
-
-        let r = Mudanza.mudar(desde: vieja, a: contenedor, enLocal: { _ in true })
-        #expect(r.cuadra)
-        store.reload()
-        #expect(store.items.contains { $0.title == "Renovar el pasaporte y el DNI" })
-        #expect(Store(root: contenedor).items.contains { $0.title == "Renovar el pasaporte y el DNI" })
-    }
-
-    /// Un archivo que iCloud no ha bajado no se sabe qué tiene: no cuadra, y
-    /// la mudanza espera a la vuelta siguiente en vez de cambiar de carpeta.
-    @Test func somethingNotDownloadedDoesNotSquare() throws {
-        let (vieja, _) = try carpetaVieja()
-        let contenedor = tempDir("contenedor")
-        let items = vieja.appendingPathComponent("items")
-        let desalojada = try #require(try FileManager.default.contentsOfDirectory(atPath: items.path).first)
-        let r = Mudanza.mudar(desde: vieja, a: contenedor,
-                              enLocal: { $0.lastPathComponent != desalojada })
-        #expect(!r.cuadra)
-        #expect(r.discrepancias.contains("items/\(desalojada) (sin bajar)"))
-    }
-
-    /// Después de mudarse, lo que toque un aparato todavía en la versión
-    /// anterior —en la carpeta vieja— llega al contenedor con el cruce de la
-    /// transición.
-    @Test func theTransitionCarriesLateEdits() throws {
-        let (vieja, store) = try carpetaVieja()
-        let contenedor = tempDir("contenedor")
-        Mudanza.mudar(desde: vieja, a: contenedor, enLocal: { _ in true })
-        store.addItem(title: "Apuntada en el iPhone viejo", in: .inbox)
-        Puente.cruzar(contenedor, vieja, enLocal: { _ in true })
-        #expect(Store(root: contenedor).items.contains { $0.title == "Apuntada en el iPhone viejo" })
-    }
-
-    @Test func theStoreMovesOnlyWhenTheMoveWasChecked() throws {
-        let vieja = tempDir("vieja"), contenedor = tempDir("contenedor")
-        let noExiste = contenedor.appendingPathComponent("no-existe")
-        #expect(Mudanza.raiz(mudado: false, contenedor: contenedor, vieja: vieja) == vieja)
-        #expect(Mudanza.raiz(mudado: true, contenedor: noExiste, vieja: vieja) == vieja)
-        #expect(Mudanza.raiz(mudado: true, contenedor: contenedor, vieja: vieja) == contenedor)
-    }
-}
-
-/// La copia que hace el teléfono antes de su primer cruce con el contenedor.
-@MainActor
-@Suite struct CopiaAntesDeLaMudanzaTests {
-    @Test func itIsCompleteAndThePruningNeverTakesIt() throws {
-        let raiz = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PautaCopiaMudanza-\(UUID().uuidString)", isDirectory: true)
-        let store = Store(root: raiz)
-        store.addItem(title: "Renovar el pasaporte", in: .inbox)
-        store.addProject(name: "Casa")
-        let hoy = Date(timeIntervalSince1970: 1_794_000_000)
-        let url = try store.copiaAntesDeLaMudanza(ahora: hoy)
-        let copia = try #require(Copias.leer(url))
-        #expect(copia.items.map(\.title) == ["Renovar el pasaporte"])
-        #expect(copia.projects.map(\.name) == ["Casa"])
-        // Un año después, la poda se lleva las copias diarias viejas, no esta.
-        Copias.podar(en: raiz, ahora: hoy.addingTimeInterval(365 * 86_400))
-        #expect(FileManager.default.fileExists(atPath: url.path))
-    }
-}
 
 /// Justo después de contestar al diálogo del calendario, el sistema sigue
 /// diciendo «sin preguntar» en ese proceso. La respuesta del diálogo manda
@@ -6099,25 +5464,6 @@ struct ProyectoNombradoTests {
     }
 }
 
-/// Un Mac nuevo, o uno que empezó sin iCloud, no tiene nada en la carpeta de
-/// la que se muda: ahí no se deja copia de antes, que sería una carpeta vacía
-/// en la carpeta de usuario.
-@MainActor
-@Suite struct CarpetaConDatosTests {
-    @Test func onlyAFolderWithTasksProjectsOrAreasHasData() throws {
-        let raiz = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PautaConDatos-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: raiz.appendingPathComponent("items"),
-                                                withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: raiz.appendingPathComponent("copias"),
-                                                withIntermediateDirectories: true)
-        try "gz".write(to: raiz.appendingPathComponent("copias/Pauta-2026-11-10.json.gz"),
-                       atomically: true, encoding: .utf8)
-        #expect(!Mudanza.tieneDatos(raiz))
-        Store(root: raiz).addProject(name: "Casa")
-        #expect(Mudanza.tieneDatos(raiz))
-    }
-}
 
 /// Exportar una copia e importarla en otro sitio deja lo mismo.
 @MainActor

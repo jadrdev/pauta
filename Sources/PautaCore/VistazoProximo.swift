@@ -113,7 +113,7 @@ public struct VistazoProximo: Codable, Equatable, Sendable {
         let archivos = (try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: nil)) ?? []
         let items = archivos
-            .filter { Puente.esDeDatos($0.lastPathComponent) }
+            .filter { CarpetaDeDatos.esDeDatos($0.lastPathComponent) }
             .compactMap { try? Data(contentsOf: $0) }
             .compactMap { try? decoder.decode(Item.self, from: $0) }
         let enterradas = Set(items.filter { $0.deletedAt != nil }.map(\.id))

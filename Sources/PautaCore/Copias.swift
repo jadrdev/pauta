@@ -33,6 +33,19 @@ public struct Copia: Codable, Equatable {
 /// que hay dentro es JSON legible. Una copia que solo sabe abrir la app que se
 /// rompió no es una copia.
 public enum Copias {
+    /// Por qué no se pudo hacer una copia.
+    public enum Fallo: Error, Equatable, CustomStringConvertible {
+        /// Faltan archivos por bajar de iCloud: una copia incompleta se tomaría
+        /// por buena.
+        case sinBajar(Int)
+
+        public var description: String {
+            switch self {
+            case .sinBajar(let n): "faltan \(n) archivos por bajar de iCloud"
+            }
+        }
+    }
+
     /// Cuántas se guardan. Un mes da para darse cuenta de que algo falta.
     /// Cuántos días se guardan. Pasado un mes, una copia ya no es a donde se
     /// quiere volver, y solo ocupa sitio.
@@ -58,13 +71,6 @@ public enum Copias {
     /// ordenar por nombre es ordenar por fecha.
     public static func nombre(para dia: Date, calendar: Calendar = .current) -> String {
         prefijo + clave(dia, calendar) + extension_
-    }
-
-    /// La que se hace antes del primer cruce con el contenedor de iCloud. Sin
-    /// fecha que se pueda leer en el nombre a propósito: así la poda, que va
-    /// por la fecha del nombre, no la toca nunca.
-    public static func nombreAntesDeLaMudanza(_ ahora: Date, calendar: Calendar = .current) -> String {
-        prefijo + clave(ahora, calendar) + "-antes-de-la-mudanza" + extension_
     }
 
     /// La que se hace antes de restaurar, para poder deshacerlo. Lleva la hora

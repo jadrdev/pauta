@@ -188,38 +188,13 @@ public final class Store {
     /// cero, faltan datos que aparecerán cuando terminen de bajar.
     public private(set) var pendingDownloads = 0
 
-    /// Si los datos viven en iCloud Drive o solo en local.
+    /// Si los datos se sincronizan con iCloud (por CloudKit). En el Mac, si el
+    /// almacén está en su carpeta de siempre; en las pruebas, en otra.
     public var isSynced: Bool {
-        root == Store.iCloudRoot || (Contenedor.rutaEnElMac.map { root == $0 } ?? false)
-            || (MudanzaACloudKit.mudadoDesde() != nil && root == MudanzaACloudKit.carpeta)
-    }
-
-    /// Carpeta de la app dentro de iCloud Drive, si iCloud Drive está activo.
-    ///
-    /// No se usa `url(forUbiquityContainerIdentifier:)`: esa vía exige
-    /// entitlements y un perfil de aprovisionamiento embebido, que no encajan con
-    /// un bundle montado a mano. iCloud Drive es una carpeta normal, y la app no
-    /// está en sandbox, así que puede escribir en ella directamente.
-    /// En iOS es siempre `nil`: la app va en sandbox y no puede entrar en la
-    /// carpeta de iCloud Drive por ruta. Ahí hace falta el contenedor de
-    /// ubicuidad, y eso **lo cierra la cuenta**, no el trabajo: probado el 10 de
-    /// septiembre de 2026, Apple se niega a emitir el perfil —«Personal
-    /// development teams do not support the iCloud capability»—. Que el grupo de
-    /// aplicaciones del widget sí funcionara no significaba que iCloud también:
-    /// se dedujo y era falso.
-    ///
-    /// Así que el teléfono guarda en la carpeta del grupo, que es local pero
-    /// funciona, y el puente entre los dos aparatos es la carpeta del Mac que se
-    /// elige una vez en el selector del sistema.
-    public nonisolated static var iCloudRoot: URL? {
         #if os(macOS)
-        let drive = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs",
-                                    isDirectory: true)
-        guard FileManager.default.fileExists(atPath: drive.path) else { return nil }
-        return drive.appendingPathComponent("Pauta", isDirectory: true)
+        root == CarpetaDeDatos.delMac
         #else
-        nil
+        false
         #endif
     }
 
@@ -246,7 +221,7 @@ public final class Store {
     /// en la de antes, así que el cambio de sitio no pierde nada.
     ///
     /// En macOS es siempre `nil`: allí la app no está en sandbox y sus datos
-    /// están en iCloud Drive, que es donde tienen que seguir.
+    /// están en su carpeta de `Application Support`.
     public nonisolated static var grupoRoot: URL? {
         #if os(iOS)
         FileManager.default
@@ -264,70 +239,21 @@ public final class Store {
             .appendingPathComponent("Pauta", isDirectory: true)
     }
 
-    /// iCloud si está; en el teléfono, la carpeta del grupo; y si no, la local.
-    /// Nunca falla: sin iCloud y sin grupo la app sigue funcionando
-    /// exactamente como antes.
-    ///
-    /// En el Mac, el contenedor de iCloud cuando la mudanza de este Mac se ha
-    /// comprobado (docs/plan-contenedor-icloud.md); si no, la carpeta de
-    /// siempre en iCloud Drive.
+    /// En el Mac, su carpeta local, que sincroniza CloudKit; en el teléfono, la
+    /// carpeta del grupo; y si no hay grupo, la local. Nunca falla.
     public nonisolated static var defaultRoot: URL {
         #if os(macOS)
-        return raizDelMac(.standard)
+        return raizDelMac
         #else
-        return iCloudRoot ?? grupoRoot ?? localRoot
+        return grupoRoot ?? localRoot
         #endif
     }
 
     #if os(macOS)
-    /// La carpeta del almacén del Mac según las preferencias que se le den.
-    ///
-    /// Las de la app, en la app. Pero `pauta-mcp` es otro ejecutable y sus
-    /// preferencias no son las de Pauta: sin esto miraría si **él** se ha
-    /// mudado —nunca— y escribiría en la carpeta de antes de CloudKit, que la
-    /// app ya no lee. Él pasa las de la app por su nombre.
-    public nonisolated static func raizDelMac(_ defaults: UserDefaults) -> URL {
-        // Con la mudanza a CloudKit comprobada, la carpeta local nueva
-        // (docs/plan-cloudkit.md, fase 2). Si no, la de la mudanza anterior.
-        MudanzaACloudKit.raiz(mudado: MudanzaACloudKit.mudadoDesde(defaults) != nil,
-                              nueva: MudanzaACloudKit.carpeta, antes: raizAntesDeCloudKit(defaults))
-    }
+    /// La carpeta del almacén del Mac. Pública para `pauta-mcp`, que es otro
+    /// ejecutable y tiene que escribir donde lee la app.
+    public nonisolated static var raizDelMac: URL { CarpetaDeDatos.delMac }
     #endif
-
-    /// La carpeta del Mac antes de CloudKit: el contenedor de iCloud si este
-    /// Mac se mudó a él, y si no, la de siempre.
-    public nonisolated static var raizAntesDeCloudKit: URL {
-        #if os(macOS)
-        return raizAntesDeCloudKit(.standard)
-        #else
-        return iCloudRoot ?? grupoRoot ?? localRoot
-        #endif
-    }
-
-    #if os(macOS)
-    nonisolated static func raizAntesDeCloudKit(_ defaults: UserDefaults) -> URL {
-        Mudanza.raiz(mudado: Mudanza.mudadoDesde(defaults) != nil,
-                     contenedor: Contenedor.rutaEnElMac, vieja: carpetaDeAntes) ?? carpetaDeAntes
-    }
-    #endif
-
-    /// La carpeta que usa un Mac **antes** de mudarse al contenedor: la de
-    /// iCloud Drive si ya existe —quien venía de una versión anterior—, y si
-    /// no, la local.
-    ///
-    /// Solo si ya existe, y eso importa: antes se elegía la de iCloud Drive
-    /// con solo tener iCloud Drive, y un Mac nuevo la creaba vacía para
-    /// mudarse de ella un momento después, con copia de seguridad vacía
-    /// incluida. Y quien empezaba sin iCloud guardaba en la local; si luego lo
-    /// activaba, el almacén saltaba a la de iCloud Drive, vacía, y sus tareas
-    /// se quedaban en el disco sin enseñarse. Ahora la mudanza parte siempre de
-    /// la que se estaba usando.
-    public nonisolated static var carpetaDeAntes: URL {
-        #if os(macOS)
-        if let vieja = iCloudRoot, FileManager.default.fileExists(atPath: vieja.path) { return vieja }
-        #endif
-        return localRoot
-    }
 
     /// `root` permite apuntar a otra carpeta en los tests.
     public init(inMemory: Bool = false, root: URL? = nil) {
@@ -509,7 +435,7 @@ public final class Store {
         fresh.reserveCapacity(files.count)
         // Solo los de nombre de datos: una copia de conflicto de iCloud
         // (`<id> 2.json`) es la misma tarea otra vez, y salía repetida.
-        for file in files where Puente.esDeDatos(file.lastPathComponent) {
+        for file in files where CarpetaDeDatos.esDeDatos(file.lastPathComponent) {
             let nombre = file.lastPathComponent
             let sello = stamp(of: file)
             // Solo se reaprovecha lo que se leyó bien. Un archivo de iCloud
@@ -2422,7 +2348,7 @@ extension Store {
         func todos<T: Decodable>(_ dir: URL, _: T.Type) -> [T] {
             let archivos = (try? FileManager.default.contentsOfDirectory(
                 at: dir, includingPropertiesForKeys: [.ubiquitousItemDownloadingStatusKey])) ?? []
-            return archivos.filter { Puente.esDeDatos($0.lastPathComponent) }.compactMap {
+            return archivos.filter { CarpetaDeDatos.esDeDatos($0.lastPathComponent) }.compactMap {
                 guard Copias.bajada($0) else { faltan += 1; return nil }
                 return (try? Data(contentsOf: $0)).flatMap { try? decoder.decode(T.self, from: $0) }
             }
@@ -2464,21 +2390,8 @@ extension Store {
     /// como en las copias diarias: un vídeo inflaría cada una.
     public func exportar(ahora: Date = .now) throws -> (datos: Data, nombre: String) {
         let (copia, faltan) = foto(ahora: ahora)
-        guard faltan == 0 else { throw Mudanza.Fallo.sinBajar(["\(faltan) archivos"]) }
+        guard faltan == 0 else { throw Copias.Fallo.sinBajar(faltan) }
         return (try Copias.datos(copia), Copias.nombre(para: ahora))
-    }
-
-    /// La copia de antes del primer cruce con el contenedor de iCloud.
-    ///
-    /// Entera o ninguna: si falta algo por bajar, falla, y quien la pide no
-    /// cruza. En el teléfono los datos son locales y no pasa, pero si pasara,
-    /// una copia incompleta sería creer que hay red cuando no la hay.
-    public func copiaAntesDeLaMudanza(ahora: Date = .now) throws -> URL {
-        let (copia, faltan) = foto(ahora: ahora)
-        guard faltan == 0 else { throw Mudanza.Fallo.sinBajar(["\(faltan) archivos"]) }
-        let destino = carpetaDeCopias.appendingPathComponent(Copias.nombreAntesDeLaMudanza(ahora))
-        try Copias.escribir(copia, en: destino)
-        return destino
     }
 
     /// Deja todo como estaba en la copia.

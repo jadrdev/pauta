@@ -74,10 +74,6 @@ struct RaizView: View {
     /// de apuntar. Con un booleano habría que acordarse de bajarlo, y dos
     /// toques seguidos en el widget no harían nada la segunda vez.
     @State private var pulsoApuntar = 0
-    /// Vigila el contenedor de iCloud mientras la app está delante, para que
-    /// un cambio hecho en otro aparato aparezca aquí sin tener que salir y
-    /// volver.
-    @State private var vigilante = VigilanteDeCarpeta()
 
     private enum Pestana: Hashable { case hoy, proximamente, bandeja, mas }
 
@@ -135,22 +131,14 @@ struct RaizView: View {
         // Al volver del fondo: el día pudo cambiar mientras la app dormía, y lo
         // que era «de hoy» pasó a ser atrasado.
         .onChange(of: fase) { _, nueva in
-            // Al irse al fondo se deja de vigilar —sin nadie mirando no sirve
-            // de nada— y se pide el siguiente despertar.
+            // Al irse al fondo se pide el siguiente despertar.
             guard nueva == .active else {
-                vigilante.parar()
                 RefrescoEnSegundoPlano.programar()
                 // Y lo último que se hizo aquí sale hacia el Mac antes de
                 // dormir. El sistema da unos segundos si se piden; sin
                 // pedirlos, la app se congela a medio cruce.
                 if nueva == .background { cruzarAntesDeDormir() }
                 return
-            }
-            vigilante.empezar {
-                // Sin recargar aparte: el cruce ya recarga cuando trae algo,
-                // y recargar por costumbre en cada aviso de iCloud era
-                // trabajo en el hilo principal por cada archivo que llegaba.
-                Task { await Sincronizar.conICloud(store) }
             }
             store.reload()
             // El teléfono puede pasar días sin cerrarse del todo: la copia del
@@ -207,15 +195,6 @@ struct RaizView: View {
             // en un arranque entero, y el reloj esperando un vistazo que no
             // salía.
             avisarAFuera()
-            // También al arrancar en frío: el cambio de fase no siempre pasa por
-            // «activa» cuando la app se abre de cero, y apoyarse solo en él deja
-            // la primera sesión sin vigilante.
-            vigilante.empezar {
-                // Sin recargar aparte: el cruce ya recarga cuando trae algo,
-                // y recargar por costumbre en cada aviso de iCloud era
-                // trabajo en el hilo principal por cada archivo que llegaba.
-                Task { await Sincronizar.conICloud(store) }
-            }
             RefrescoEnSegundoPlano.programar()
             // Y quién atiende lo que pida el reloj, que hasta ahora solo
             // recibía. Se instala aquí porque el almacén vive en la vista: el

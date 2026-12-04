@@ -373,6 +373,37 @@ Cuando todos los aparatos lleven la versión nueva:
   la app deja de escribir en él. La carpeta la borras tú cuando quieras. La app
   no la borra nunca.
 
+### Resultado (4 de diciembre de 2026): hecha en el código
+
+Con todos los aparatos en CloudKit y los adjuntos viajando por él:
+
+- **El iPhone y el iPad sincronizan solo por CloudKit.** `Sincronizar.conICloud`
+  sube y trae, de una en una, y ya no cruza con el contenedor. Fuera
+  `VigilanteDeCarpeta` y su `NSMetadataQuery`: con la app delante, lo de los
+  demás llega por los avisos silenciosos. Medido antes en un iPad recién
+  instalado: ese cruce tardaba unos quince segundos en traer 400 tareas.
+- **El Mac deja de cruzar con el contenedor**: fuera la transición de
+  `SincroniaDelMac`, sus vigilantes de carpeta y la vuelta de cada cinco
+  minutos.
+- **Fuera también las mudanzas** (`Mudanza`, `MudanzaACloudKit`,
+  `MudanzaDelMac`, el `Puente` y `Contenedor`), y las órdenes `Pauta
+  --mudanza` y `--resguardo`. Se pensó dejarlas para un Mac que llegara de una
+  versión de antes de CloudKit, pero Pauta en el Mac solo la usa su autor, con
+  todos sus Mac ya mudados. El Mac guarda siempre en
+  `Application Support/dev.jadrdev.pauta` (`CarpetaDeDatos.delMac`), que es
+  donde ya estaba. Un Mac nuevo empieza con la carpeta vacía y CloudKit le trae
+  todo.
+- De lo que quedó de aquello, `CarpetaDeDatos` guarda la carpeta del Mac, la
+  del estado de la sincronía y la regla de qué archivo es de datos (`<id>.json`,
+  no las copias de conflicto de iCloud).
+- Pruebas: fuera las del cruce y las mudanzas (447 en total).
+- **El contenedor de archivos se queda declarado y nadie escribe en él.** La
+  carpeta `iCloud Drive ▸ Pauta` (y la del contenedor) se puede borrar a mano
+  cuando quieras: la app no la borra nunca.
+- Si un aparato se queda en una versión anterior a esta, lo suyo sigue llegando
+  a los demás por CloudKit; lo único que ya no viaja por el contenedor son los
+  adjuntos puestos en versiones anteriores a la de los adjuntos por CloudKit.
+
 ## Fase 5 — El reloj, por su cuenta (opcional)
 
 Hoy el reloj ve lo que el iPhone le manda, y apunta a través del iPhone. Con

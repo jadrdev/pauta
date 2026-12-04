@@ -8,8 +8,8 @@ import PautaMCP
 // protocolo; lo demás, a la de errores, que es la que Claude guarda como
 // registro.
 
-/// Las preferencias de la app y no las de este ejecutable: dicen en qué
-/// carpeta están las tareas y qué margen se pone a una hora nueva. Dentro del
+/// Las preferencias de la app y no las de este ejecutable: dicen qué margen se
+/// pone a una hora nueva. Dentro del
 /// paquete, el sistema ya toma la app por la suya y le da las de la app; y
 /// pedir por su nombre las del propio paquete no vale, así que solo se piden
 /// cuando corre fuera.
@@ -20,7 +20,7 @@ let preferencias = Bundle.main.bundleIdentifier == appID
 
 /// `PAUTA_RAIZ` sirve para probarlo contra una carpeta de pruebas.
 let raiz = ProcessInfo.processInfo.environment["PAUTA_RAIZ"].map { URL(fileURLWithPath: $0) }
-    ?? Store.raizDelMac(preferencias)
+    ?? Store.raizDelMac
 
 func registro(_ texto: String) {
     FileHandle.standardError.write(Data("pauta-mcp: \(texto)\n".utf8))

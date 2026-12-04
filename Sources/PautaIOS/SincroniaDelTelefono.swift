@@ -37,7 +37,7 @@ final class SincroniaDelTelefono {
         // muestra a las de verdad.
         guard !Maqueta.activa, sincronia == nil else { return }
         let raiz = Store.defaultRoot
-        let carpeta = MudanzaACloudKit.carpetaDelEstado(en: raiz)
+        let carpeta = CarpetaDeDatos.estado(en: raiz)
         let s = Sincronia(raiz: raiz, estado: carpeta.appendingPathComponent("sincronia.json"))
         let m = MotorCloudKit(sincronia: s, carpeta: carpeta.appendingPathComponent("motor", isDirectory: true))
         s.alTraer = { [weak self] in self?.llegoAlgo() }
@@ -58,12 +58,6 @@ final class SincroniaDelTelefono {
         store.alPurgar = { sincronia.purgadas($0) }
         store.alAdjuntar = { sincronia.adjuntoGuardado($0) }
         store.alPurgarAdjuntos = { sincronia.adjuntosPurgados($0) }
-    }
-
-    /// Lo que trajo el cruce con el contenedor de iCloud, también a CloudKit:
-    /// lo escribió un aparato que todavía no lo usa.
-    func traidasDelContenedor(_ claves: [Ficha.Clave]) {
-        for clave in claves { sincronia?.escrito(clave) }
     }
 
     /// Sube lo pendiente y, si se pide, trae lo de los demás.

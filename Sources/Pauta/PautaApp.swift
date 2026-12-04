@@ -236,28 +236,6 @@ struct Entry {
             }
             return
         }
-        // La copia completa de antes de la mudanza, a la carpeta de usuario.
-        // La mudanza la hará sola antes de mover nada; esto es para poder
-        // hacerla y mirarla a mano.
-        if CommandLine.arguments.contains("--resguardo") {
-            runOnMainLoop {
-                let origen = Store.defaultRoot
-                let destino = Mudanza.carpetaDelResguardo()
-                print("desde: \(origen.path)")
-                print("a:     \(destino.path)")
-                print("esperando a que iCloud baje lo que falte…")
-                do {
-                    let r = try await Mudanza.resguardar(origen, en: destino)
-                    print("✓ \(r.archivos) archivos, "
-                          + ByteCountFormatter.string(fromByteCount: r.bytes, countStyle: .file)
-                          + ", comprobados uno a uno")
-                    print("  en \(r.carpeta.path)")
-                } catch let fallo as Mudanza.Fallo {
-                    print("✗ \(fallo)")
-                }
-            }
-            return
-        }
         #if DEBUG
         if CommandLine.arguments.contains("--cloudkit-esquema") {
             runOnMainLoop {
@@ -270,22 +248,6 @@ struct Entry {
         // En qué punto está CloudKit en este Mac.
         if CommandLine.arguments.contains("--cloudkit") {
             print(SincroniaDelMac.resumen)
-            return
-        }
-        // En qué punto está la mudanza al contenedor de iCloud de este Mac.
-        if CommandLine.arguments.contains("--mudanza") {
-            let desde = Mudanza.mudadoDesde()
-            print("almacén: \(Store.defaultRoot.path)")
-            print("mudado: " + (desde.map { "sí, desde \($0.formatted())" } ?? "todavía no"))
-            print("copia de antes: \(MudanzaDelMac.resguardo ?? "sin hacer")")
-            print("última vuelta: \(MudanzaDelMac.estado ?? "ninguna")")
-            if let vieja = Store.iCloudRoot, let contenedor = Contenedor.rutaEnElMac,
-               FileManager.default.fileExists(atPath: contenedor.path) {
-                let faltan = Mudanza.discrepancias(entre: vieja, y: contenedor)
-                print("la carpeta vieja frente al contenedor: "
-                      + (faltan.isEmpty ? "cuadra" : "\(faltan.count) sin cuadrar"))
-                for f in faltan.prefix(10) { print("  · \(f)") }
-            }
             return
         }
         if CommandLine.arguments.contains("--dump") {
@@ -367,12 +329,7 @@ struct PautaApp: App {
     @State private var store = PautaApp.almacen
 
     init() {
-        // La mudanza al contenedor de iCloud, en segundo plano y desde aquí y no
-        // desde una ventana: tiene que hacerse aunque no se abra ninguna. Un Mac
-        // ya mudado a CloudKit no la necesita: su transición la lleva
-        // `SincroniaDelMac`.
-        if !Launch.demo && MudanzaACloudKit.mudadoDesde() == nil { MudanzaDelMac.arrancar() }
-        // Y CloudKit (docs/plan-cloudkit.md), también sin esperar a una ventana:
+        // CloudKit (docs/plan-cloudkit.md), también sin esperar a una ventana:
         // Pauta vive en la barra de menús y puede no abrir ninguna.
         if !Launch.demo { SincroniaDelMac.arrancar(PautaApp.almacen) }
     }

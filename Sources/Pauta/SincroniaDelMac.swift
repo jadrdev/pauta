@@ -2,37 +2,26 @@ import AppKit
 import CloudKit
 import PautaCore
 
-/// La sincronía con CloudKit en el Mac (docs/plan-cloudkit.md, fase 2).
+/// La sincronía con CloudKit en el Mac (docs/plan-cloudkit.md).
 ///
-/// Tres piezas, y cada una solo si toca:
+/// `Sincronia` con `MotorCloudKit` sobre la carpeta local del Mac. Sube lo que
+/// el almacén escribe, y trae lo de los demás **cada 5 segundos** y al volver a
+/// primer plano: los avisos silenciosos de CloudKit no llegan al Mac (fase 0,
+/// sin resolver), así que se pregunta en vez de esperar.
 ///
-/// 1. **La mudanza** a la carpeta local (`MudanzaACloudKit`), en segundo plano:
-///    copia completa de antes, cruce y comprobación. El almacén la usa desde el
-///    siguiente arranque.
-/// 2. **La sincronía**, una vez mudado: `Sincronia` con `MotorCloudKit`. Sube lo
-///    que el almacén escribe, y trae lo de los demás **cada 5 segundos** y al
-///    volver a primer plano. Los avisos silenciosos de CloudKit no llegan al Mac
-///    (fase 0, sin resolver), así que se pregunta en vez de esperar.
-/// 3. **La transición**: mientras haya aparatos en versiones sin CloudKit, el
-///    almacén se cruza con el contenedor de iCloud con el Puente, en cuanto
-///    cambia cualquiera de los dos. Lo que trae de un aparato viejo se sube a
-///    CloudKit; lo que llega de CloudKit se lleva al contenedor.
+/// Hasta la fase 4 había aquí dos piezas más: la mudanza de la carpeta de antes
+/// a esta, y la transición, que cruzaba sin parar con el contenedor de iCloud
+/// mientras hubiera aparatos sin CloudKit. Con todos los aparatos ya en
+/// CloudKit se quitaron.
 @MainActor
 enum SincroniaDelMac {
     private static var sincronia: Sincronia?
     private static var motor: MotorCloudKit?
-    private static var vigilantes: [FolderWatcher] = []
-    private static var pendiente: Task<Void, Never>?
-    /// Un cruce a la vez: el del vigilante, el del reloj y el de salir podrían
-    /// coincidir, y dos cruces escribiendo lo mismo a la vez se pisan.
-    private nonisolated static let cerrojo = NSLock()
 
     private static let claveEstado = "cloudkit.estado"
-    private static let claveResguardo = "cloudkit.resguardo"
 
     /// Qué pasó la última vez, para `Pauta --cloudkit`.
     static var estado: String? { UserDefaults.standard.string(forKey: claveEstado) }
-    static var resguardo: String? { UserDefaults.standard.string(forKey: claveResguardo) }
 
     private static func apuntar(_ texto: String) {
         UserDefaults.standard.set("\(Date.now.formatted(date: .abbreviated, time: .standard)) · \(texto)",
@@ -40,64 +29,12 @@ enum SincroniaDelMac {
     }
 
     static func arrancar(_ store: Store) {
-        if MudanzaACloudKit.mudadoDesde() != nil,
-           store.storageURL.standardizedFileURL == MudanzaACloudKit.carpeta.standardizedFileURL {
-            conectar(store)
-            empezarTransicion(store)
-        } else {
-            Task { await mudarSiToca(store) }
-        }
+        conectar(store)
     }
-
-    // MARK: - 1. La mudanza
-
-    private static func mudarSiToca(_ store: Store) async {
-        guard MudanzaACloudKit.mudadoDesde() == nil else { return }
-        // Primero la mudanza al contenedor, si este Mac aún no la hizo: dos
-        // mudanzas a la vez sobre la misma carpeta se pisarían.
-        guard Mudanza.mudadoDesde() != nil else {
-            apuntar("espera a la mudanza al contenedor")
-            return
-        }
-        let cuenta = try? await CKContainer(identifier: MotorCloudKit.contenedor).accountStatus()
-        guard cuenta == .available else {
-            apuntar("sin cuenta de iCloud: no se muda")
-            return
-        }
-        let antes = store.storageURL
-        let nueva = MudanzaACloudKit.carpeta
-
-        // La copia de antes, una vez por Mac.
-        let hecha = resguardo.map { FileManager.default.fileExists(atPath: $0) } ?? false
-        if !hecha && Mudanza.tieneDatos(antes) {
-            do {
-                let r = try await Mudanza.resguardar(
-                    antes, en: Mudanza.carpetaDelResguardo(nombre: "Pauta antes de CloudKit"))
-                UserDefaults.standard.set(r.carpeta.path, forKey: claveResguardo)
-            } catch {
-                apuntar("sin copia de antes, no se muda: \(error)")
-                return
-            }
-        }
-
-        let resultado = await Task.detached(priority: .utility) {
-            cerrojo.withLock { MudanzaACloudKit.mudar(desde: antes, a: nueva) }
-        }.value
-        guard resultado.cuadra else {
-            let muestra = resultado.discrepancias.prefix(3).joined(separator: ", ")
-            apuntar("aún no cuadra (\(resultado.discrepancias.count)): \(muestra)")
-            return
-        }
-        MudanzaACloudKit.marcarMudado()
-        apuntar("mudado: \(resultado.balance.llevadas) archivos llevados; "
-                + "CloudKit empieza al volver a abrir Pauta")
-    }
-
-    // MARK: - 2. La sincronía
 
     private static func conectar(_ store: Store) {
         let raiz = store.storageURL
-        let estado = MudanzaACloudKit.carpetaDelEstado(en: raiz)
+        let estado = CarpetaDeDatos.estado(en: raiz)
         let s = Sincronia(raiz: raiz, estado: estado.appendingPathComponent("sincronia.json"))
         let m = MotorCloudKit(sincronia: s, carpeta: estado.appendingPathComponent("motor", isDirectory: true))
         store.alEscribir = { s.escrito($0) }
@@ -141,60 +78,11 @@ enum SincroniaDelMac {
 
     /// Para `Pauta --cloudkit`: la cuenta y el estado, desde el terminal.
     static var resumen: String {
-        let desde = MudanzaACloudKit.mudadoDesde().map { "sí, desde \($0.formatted())" } ?? "todavía no"
-        return """
-        mudado a CloudKit: \(desde)
-        carpeta: \(MudanzaACloudKit.carpeta.path)
-        copia de antes: \(resguardo ?? "sin hacer")
+        """
+        carpeta: \(CarpetaDeDatos.delMac.path)
+        cuenta: \(sincronia.map { "\($0.estado)" } ?? "sin conectar en este proceso")
         última vez: \(estado ?? "nada")
         """
-    }
-
-    // MARK: - 3. La transición
-
-    private static func empezarTransicion(_ store: Store) {
-        guard let contenedor = Contenedor.rutaEnElMac,
-              FileManager.default.fileExists(atPath: contenedor.path) else { return }
-        let raiz = store.storageURL
-        Task { await cruzar(store, contenedor) }
-        vigilantes = [raiz, contenedor].compactMap { carpeta in
-            FolderWatcher(url: carpeta) { cruzarPronto(store, contenedor) }
-        }
-        // La red por si un aviso del vigilante se pierde.
-        Task {
-            while true {
-                try? await Task.sleep(for: .seconds(300))
-                await cruzar(store, contenedor)
-            }
-        }
-        // Al salir, un último cruce: lo de los últimos segundos tiene que estar
-        // en el contenedor antes de que lo lea otro aparato.
-        NotificationCenter.default.addObserver(
-            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
-        ) { _ in cerrojo.withLock { _ = Puente.cruzar(raiz, contenedor, soloTraer: true) } }
-    }
-
-    /// Cruza en cuanto se calman los avisos. Cada cruce escribe y despierta a
-    /// los vigilantes otra vez, pero el siguiente ya no encuentra nada que
-    /// mover: ahí se acaba.
-    private static func cruzarPronto(_ store: Store, _ contenedor: URL) {
-        pendiente?.cancel()
-        pendiente = Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled else { return }
-            await cruzar(store, contenedor)
-        }
-    }
-
-    private static func cruzar(_ store: Store, _ contenedor: URL) async {
-        let raiz = store.storageURL
-        let balance = await Task.detached(priority: .utility) {
-            cerrojo.withLock { Puente.cruzar(raiz, contenedor, soloTraer: true) }
-        }.value
-        // Lo que trajo de un aparato viejo, también a CloudKit.
-        guard !balance.claveTraidas.isEmpty else { return }
-        for clave in balance.claveTraidas { sincronia?.escrito(clave) }
-        store.reload()
     }
 
     #if DEBUG

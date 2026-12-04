@@ -152,22 +152,15 @@ Ahora hay dos piezas, y ninguna de las dos es tiempo real. Conviene decirlo así
 
 ### Mientras la app está delante
 
-Un `NSMetadataQuery` sobre el contenedor de iCloud de la app
-([`VigilanteDeCarpeta`](../Sources/PautaIOS/VigilanteDeCarpeta.swift)). Se entera
-de que algo cambió en iCloud antes de que baje, y un cambio hecho en el Mac
-aparece en segundos. Hasta la mudanza era un `NSFilePresenter` sobre la carpeta
-elegida a mano.
+Los **avisos silenciosos de CloudKit**
+([`SincroniaDelTelefono`](../Sources/PautaIOS/SincroniaDelTelefono.swift)): el
+servidor avisa al teléfono en menos de un segundo cuando otro aparato cambia
+algo, y el teléfono trae solo ese cambio.
 
-**No es `FolderWatcher`**, que usa FSEvents y no existe en iOS. Y no es
-`DispatchSource` sobre un descriptor, que es la tentación: eso solo ve altas y
-bajas de entradas, no que cambie el **contenido** de un archivo que ya estaba —
-que es justo lo que hace iCloud al traer una edición de otro aparato.
-
-La carpeta es de ámbito seguro, así que el permiso se abre al empezar a vigilar y
-se suelta al irse al fondo: mantenerlo abierto sin nadie mirando no sirve de
-nada. Y los avisos se agrupan un segundo, porque iCloud trae una edición como
-varias escrituras seguidas y cruzar una vez por archivo sería cruzar diez veces
-por un cambio.
+Antes de CloudKit esto lo hacía un `NSMetadataQuery` sobre el contenedor de
+iCloud de la app, que se enteraba archivo a archivo y cruzaba con el Puente. Se
+quitó en la fase 4 del plan (docs/plan-cloudkit.md): en un iPad recién
+instalado, ese cruce leía cientos de archivos y tardaba unos quince segundos.
 
 ### Cuando no está delante
 
@@ -228,8 +221,8 @@ datos que solo entiende la app.
   carpeta del grupo: funciona, pero solo.
 
   Aquello se resolvió al pasar la cuenta a pago: desde noviembre de 2026 el
-  teléfono cruza con el contenedor de iCloud de la app. Está contado abajo, en
-  «El puente con el Mac».
+  teléfono sincroniza con iCloud, primero cruzando con el contenedor de la app y
+  desde la fase 4 del plan de CloudKit solo por CloudKit.
 - **Enterarse de cambios de fuera.** `FolderWatcher` usa FSEvents, que no existe
   en iOS, así que se compila fuera. En su lugar recarga al volver del fondo. El
   equivalente para una carpeta sincronizada sería `NSMetadataQuery`, y hace falta
@@ -511,28 +504,24 @@ cabecera.
 El iPad no es la interfaz del Mac: son las mismas pestañas del teléfono. Una
 barra lateral con todo, como en el Mac, es otra interfaz y se haría aparte.
 
-## El puente con el Mac
+## La sincronía con el Mac
 
 El teléfono guarda sus tareas en la carpeta del grupo —la que comparte con el
-widget— y las cruza con **el contenedor de iCloud de la app**, el mismo que usa
-el Mac. No hay nada que elegir ni que preparar: con iCloud activado en el
-aparato, cruza solo.
+widget— y las sincroniza con **CloudKit**, igual que el Mac
+([`Sincronia`](../Sources/PautaCore/Sincronia/Sincronia.swift)). Cada tarea,
+proyecto y área es un registro con su JSON dentro, y cada adjunto, un registro
+con su fichero. No hay nada que elegir ni que preparar: con iCloud activado en
+el aparato, sincroniza solo.
 
-**El almacén no apunta al contenedor**, y esa es la decisión que importa. iCloud
-puede no estar —sin red, sin sesión, con archivos todavía en la nube— y un
-almacén apuntando ahí dejaría la app sin datos en vez de funcionar sola. Cada
-lado guarda lo suyo y [`Puente`](../Sources/PautaCore/Puente.swift) los cruza.
+La regla es la de siempre: **gana la versión modificada más recientemente**, y
+un borrado viaja porque una lápida es una versión más. Se sube en cuanto se
+escribe; se trae al abrir, al volver del fondo, cuando el servidor avisa con
+la app delante, cuando el sistema la despierta, y a mano desde Ajustes. Sin
+cuenta de iCloud no hace nada y la app sigue igual.
 
-La regla: **gana la versión modificada más recientemente**, archivo a archivo,
-igual que en el Mac. De ahí sale que dos aparatos tocando tareas distintas no
-se pisen nunca, y que un borrado viaje —una lápida es una versión más—. Los
-archivos que iCloud aún no ha bajado se cuentan y **no se copian**: copiar uno
-sería poner la nada encima de una tarea de verdad.
-
-Se cruza al abrir, al volver del fondo, cuando el sistema despierta la app y
-cuando el contenedor avisa de un cambio con la app delante; y a mano, desde
-Ajustes, con un botón que dice qué se movió: «2 de iCloud · 11 a iCloud». Sin
-iCloud no hace nada y la app sigue igual.
+Hasta la fase 4 del plan (docs/plan-cloudkit.md) se cruzaba además con el
+contenedor de archivos de iCloud de la app, archivo a archivo, con el Puente.
+Lo que sigue cuenta cómo era antes.
 
 ### Antes, la carpeta del Mac
 

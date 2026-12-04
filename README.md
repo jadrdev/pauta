@@ -1815,9 +1815,7 @@ Sources/PautaCore/        librería sin UI: la comparten macOS, iOS y el widget
   Repaso.swift            el repaso de la mañana
   Vistazo.swift           lo que cabe en un widget, y de dónde se lee
   Orden.swift             lo que el reloj le pide al teléfono
-  Puente.swift            cruzar dos carpetas: gana la versión más reciente
-  CarpetaElegida.swift    el marcador de la carpeta que elegiste, y si caducó
-                          —el almacén en iOS, una instantánea en el Mac—
+  Sincronia/              la sincronía con CloudKit, y dónde viven los datos
 Sources/Pauta/            la app de macOS
   PautaApp.swift          punto de entrada, menús, atajos y barra de menús
   AltaRapida.swift        atajo global y panel para apuntar sin abrir la app

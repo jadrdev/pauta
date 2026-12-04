@@ -23,12 +23,12 @@ public enum Apuntes {
     enum Que: String { case guardar, borrar }
 
     static func carpeta(en raiz: URL) -> URL {
-        MudanzaACloudKit.carpetaDelEstado(en: raiz).appendingPathComponent("apuntes", isDirectory: true)
+        CarpetaDeDatos.estado(en: raiz).appendingPathComponent("apuntes", isDirectory: true)
     }
 
     /// Si en esta carpeta hay sincronía que vaya a recoger los apuntes.
     public static func hayQuienRecoja(en raiz: URL) -> Bool {
-        FileManager.default.fileExists(atPath: MudanzaACloudKit.carpetaDelEstado(en: raiz).path)
+        FileManager.default.fileExists(atPath: CarpetaDeDatos.estado(en: raiz).path)
     }
 
     public static func apuntar(guardar: [Ficha.Clave] = [], borrar: [Ficha.Clave] = [], en raiz: URL) {

@@ -19,7 +19,7 @@ private final class Banco {
             .appendingPathComponent("pauta-mcp-\(UUID().uuidString)", isDirectory: true)
         if conSincronia {
             try? FileManager.default.createDirectory(
-                at: MudanzaACloudKit.carpetaDelEstado(en: raiz), withIntermediateDirectories: true)
+                at: CarpetaDeDatos.estado(en: raiz), withIntermediateDirectories: true)
         }
         store = Store(root: raiz)
         herramientas = HerramientasDePauta(store: store)
