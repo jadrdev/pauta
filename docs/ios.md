@@ -36,6 +36,14 @@ esconden: con el teclado abierto no se cambia de sección. **No se cierra al
 guardar**: cuenta lo apuntado —«3 apuntadas · sigue escribiendo»— porque vaciar
 la cabeza de tres cosas seguidas es cuando de verdad hace falta.
 
+**Mantenerlo pulsado crea lo demás**: «Tarea nueva», «Proyecto nuevo» y «Área
+nueva». El toque sigue siendo de apuntar, que es lo que se hace veinte veces al
+día; un proyecto o un área se crea de tarde en tarde y hasta ahora obligaba a ir
+a «Más». Se pide el nombre y se abre lo creado, que es donde se va a seguir.
+Creado estando dentro de un área, el proyecto se queda en ella. El paso a la
+lista nueva espera a que el diálogo del nombre se haya ido: empujar mientras se
+cierra no hace nada, y el proyecto se creaba sin que se viera.
+
 **La fila recupera la densidad del Mac**, en dos alturas: a la derecha lo del
 reloj —hora con su campana si hay margen, luna del aplazamiento, retraso, fecha
 límite, duración— y debajo del título el contexto —proyecto, etiquetas, pasos—.

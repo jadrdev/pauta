@@ -39,6 +39,12 @@ struct ListaView: View {
     /// La repetitiva que se va a eliminar, esperando a «¿solo esta vez o toda
     /// la serie?».
     @State private var serieAEliminar: Item?
+    /// Qué se está creando desde el botón de apuntar, mientras se pide el nombre.
+    @State private var creando: LoNuevo?
+    @State private var nombreNuevo = ""
+    /// El proyecto o el área recién creados: se abren solos, que es donde se
+    /// va a seguir —a llenarlos—.
+    @State private var recienCreada: Perspective?
 
     /// El emoji de lo que se está viendo, si es un proyecto o un área; `nil` en
     /// las demás listas, que no llevan.
@@ -167,6 +173,35 @@ struct ListaView: View {
         }
     }
 
+    private func pedirNombre(_ cual: LoNuevo) {
+        nombreNuevo = ""
+        creando = cual
+    }
+
+    /// Un proyecto creado dentro de un área se queda en ella: si se está
+    /// mirando el área, es ahí donde se quería.
+    private func crear(_ cual: LoNuevo) {
+        let limpio = nombreNuevo.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !limpio.isEmpty else { return }
+        let destino: Perspective
+        switch cual {
+        case .proyecto:
+            let proyecto = store.addProject(name: limpio)
+            if case .area(let area) = perspectiva {
+                store.move(proyecto, toArea: area)
+            }
+            destino = .project(proyecto.id)
+        case .area:
+            destino = .area(store.addArea(name: limpio).id)
+        }
+        // Después de que el diálogo se haya ido: empujar mientras aún se
+        // cierra no hace nada —el proyecto se creaba y se quedaba uno en Hoy—.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            recienCreada = destino
+        }
+    }
+
     private var contenidoDeLista: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
@@ -178,9 +213,22 @@ struct ListaView: View {
                 avisoDelCalendario
                 contenido
             }
-            if !apuntando { BotonDeApuntar { apuntando = true } }
+            if !apuntando && creando == nil {
+                BotonDeApuntar(accion: { apuntando = true }, crear: pedirNombre)
+            }
         }
         .background(Papel.bg)
+        .alert(creando?.titulo ?? "", isPresented: Binding(
+            get: { creando != nil },
+            set: { if !$0 { creando = nil } }
+        ), presenting: creando) { cual in
+            TextField("Nombre", text: $nombreNuevo)
+            Button("Cancelar", role: .cancel) {}
+            Button("Crear") { crear(cual) }
+        }
+        .navigationDestination(item: $recienCreada) {
+            ListaView(perspectiva: $0, empujada: true)
+        }
         .navigationTitle(store.title(for: perspectiva))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {

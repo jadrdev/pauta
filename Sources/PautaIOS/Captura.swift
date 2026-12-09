@@ -6,21 +6,59 @@ import PautaCore
 /// Flotante y abajo a la derecha, no una franja fija: el campo de alta se usa a
 /// ráfagas y una franja permanente cobra sitio a la lista todo el rato. Aquí el
 /// pulgar lo encuentra sin mirar y no tapa nada mientras no se usa.
+///
+/// Un toque apunta, como siempre: es lo que se hace veinte veces al día y no
+/// puede costar un paso más. Mantenerlo pulsado abre el menú de crear lo otro
+/// —un proyecto, un área—, que se hace de higos a brevas y hasta ahora obligaba
+/// a ir a «Más».
 struct BotonDeApuntar: View {
     let accion: () -> Void
+    let crear: (LoNuevo) -> Void
 
     var body: some View {
-        Button(action: accion) {
+        Menu {
+            Button(action: accion) {
+                Label("Tarea nueva", systemImage: "checkmark.circle")
+            }
+            Button { crear(.proyecto) } label: {
+                Label("Proyecto nuevo", systemImage: "folder.badge.plus")
+            }
+            Button { crear(.area) } label: {
+                Label("Área nueva", systemImage: "square.grid.2x2")
+            }
+        } label: {
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Papel.bg)
                 .frame(width: 56, height: 56)
                 .background(Papel.accent, in: Circle())
                 .shadow(color: .black.opacity(0.22), radius: 9, y: 4)
+        } primaryAction: {
+            accion()
         }
+        // Siempre en el mismo orden, con la tarea arriba: pegado al borde de
+        // abajo, el sistema le daría la vuelta para dejar lo primero junto al
+        // dedo, y el menú cambiaría de forma según dónde se abra.
+        .menuOrder(.fixed)
         .buttonStyle(.plain)
+        .accessibilityLabel("Apuntar")
+        .accessibilityHint("Mantén pulsado para crear un proyecto o un área")
         .padding(.trailing, 20)
         .padding(.bottom, 20)
+    }
+}
+
+/// Lo que se puede crear desde el botón, además de una tarea.
+enum LoNuevo: Identifiable {
+    case proyecto
+    case area
+
+    var id: Self { self }
+    var titulo: String {
+        switch self {
+        case .proyecto: String(localized: "Proyecto nuevo")
+        case .area: String(localized: "Área nueva")
+        }
     }
 }
 
