@@ -7,10 +7,10 @@ import PautaCore
 /// ráfagas y una franja permanente cobra sitio a la lista todo el rato. Aquí el
 /// pulgar lo encuentra sin mirar y no tapa nada mientras no se usa.
 ///
-/// Un toque apunta, como siempre: es lo que se hace veinte veces al día y no
-/// puede costar un paso más. Mantenerlo pulsado abre el menú de crear lo otro
-/// —un proyecto, un área—, que se hace de higos a brevas y hasta ahora obligaba
-/// a ir a «Más».
+/// Un toque abre el menú de qué crear: una tarea, un proyecto o un área. Primero
+/// fue «un toque apunta, mantener pulsado abre el menú», para que apuntar no
+/// costara un paso más; pero mantener pulsado no se descubre, y crear un área
+/// acababa siendo ir a buscar a «Más». Ver las tres cosas vale el toque de más.
 struct BotonDeApuntar: View {
     let accion: () -> Void
     let crear: (LoNuevo) -> Void
@@ -33,16 +33,13 @@ struct BotonDeApuntar: View {
                 .frame(width: 56, height: 56)
                 .background(Papel.accent, in: Circle())
                 .shadow(color: .black.opacity(0.22), radius: 9, y: 4)
-        } primaryAction: {
-            accion()
         }
         // Siempre en el mismo orden, con la tarea arriba: pegado al borde de
         // abajo, el sistema le daría la vuelta para dejar lo primero junto al
         // dedo, y el menú cambiaría de forma según dónde se abra.
         .menuOrder(.fixed)
         .buttonStyle(.plain)
-        .accessibilityLabel("Apuntar")
-        .accessibilityHint("Mantén pulsado para crear un proyecto o un área")
+        .accessibilityLabel("Crear")
         .padding(.trailing, 20)
         .padding(.bottom, 20)
     }

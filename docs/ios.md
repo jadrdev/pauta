@@ -29,20 +29,22 @@ dónde estabas por deducción.
 
 **Apuntar va en un botón flotante**, no en una franja fija. El campo se usa a
 ráfagas y una franja permanente cobra sitio a la lista todo el rato; el botón lo
-encuentra el pulgar sin mirar y no tapa nada mientras no se usa. Al pulsarlo
-aparece el campo sobre el teclado —como franja del área segura, que si fuera una
+encuentra el pulgar sin mirar y no tapa nada mientras no se usa. Con «Tarea
+nueva» aparece el campo sobre el teclado —como franja del área segura, que si fuera una
 superposición se quedaría debajo de la barra de pestañas— y las pestañas se
 esconden: con el teclado abierto no se cambia de sección. **No se cierra al
 guardar**: cuenta lo apuntado —«3 apuntadas · sigue escribiendo»— porque vaciar
 la cabeza de tres cosas seguidas es cuando de verdad hace falta.
 
-**Mantenerlo pulsado crea lo demás**: «Tarea nueva», «Proyecto nuevo» y «Área
-nueva». El toque sigue siendo de apuntar, que es lo que se hace veinte veces al
-día; un proyecto o un área se crea de tarde en tarde y hasta ahora obligaba a ir
-a «Más». Se pide el nombre y se abre lo creado, que es donde se va a seguir.
-Creado estando dentro de un área, el proyecto se queda en ella. El paso a la
-lista nueva espera a que el diálogo del nombre se haya ido: empujar mientras se
-cierra no hace nada, y el proyecto se creaba sin que se viera.
+**El botón abre un menú**: «Tarea nueva», «Proyecto nuevo» y «Área nueva». Al
+principio un toque apuntaba y el menú salía al mantenerlo pulsado, para que
+apuntar no costara un paso más; pero mantener pulsado no lo descubre nadie, y
+crear un área seguía siendo ir a buscar a «Más». Ver las tres cosas vale el toque
+de más. Un proyecto o un área piden el nombre y se abren solos. Creado estando
+dentro de un área, el proyecto se queda en ella. El paso a la lista nueva espera
+a que el diálogo del nombre se haya ido: empujar mientras se cierra no hace nada,
+y el proyecto se creaba sin que se viera. El «+» del widget sigue yendo directo a
+apuntar: desde la pantalla de inicio solo se apunta.
 
 **La fila recupera la densidad del Mac**, en dos alturas: a la derecha lo del
 reloj —hora con su campana si hay margen, luna del aplazamiento, retraso, fecha

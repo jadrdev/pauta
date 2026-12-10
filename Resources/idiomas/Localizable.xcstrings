@@ -6772,28 +6772,6 @@
         }
       }
     },
-    "Mantén pulsado para crear un proyecto o un área" : {
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantén premut per crear un projecte o una àrea"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touch and hold to create a project or an area"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantén pulsado para crear un proyecto o un área"
-          }
-        }
-      }
-    },
     "Mantén pulsado un hueco vacío de la pantalla de inicio, hasta que los iconos se muevan." : {
       "localizations" : {
         "ca" : {
