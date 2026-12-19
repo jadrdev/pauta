@@ -42,10 +42,8 @@ les teves dades.**
 
 ## Connexions a internet
 
-A part d'iCloud, que gestiona el sistema, l'app del Mac que es descarrega fora
-de l'App Store pregunta un cop al dia a GitHub si hi ha una versió nova, sense
-enviar cap dada teva (es pot apagar als seus ajustos). Les apps de l'App Store
-no en fan cap.
+A part d'iCloud, que gestiona el sistema, l'app no es connecta a internet pel
+seu compte.
 
 ## Esborrar les teves dades
 

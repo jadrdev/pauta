@@ -42,10 +42,8 @@ your data.**
 
 ## Internet connections
 
-Apart from iCloud, which the system handles, the Mac app downloaded outside the
-App Store asks GitHub once a day whether there is a new version, without
-sending any of your data (you can turn this off in its settings). The App Store
-apps make none.
+Apart from iCloud, which the system handles, the app makes no internet
+connections of its own.
 
 ## Deleting your data
 

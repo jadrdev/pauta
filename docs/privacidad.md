@@ -42,10 +42,8 @@ ninguno de tus datos.**
 
 ## Conexiones a internet
 
-Aparte de iCloud, que gestiona el sistema, la app del Mac que se descarga fuera
-de la App Store pregunta una vez al día a GitHub si hay una versión nueva, sin
-enviar ningún dato tuyo (se puede apagar en sus ajustes). Las apps de la App
-Store no hacen ninguna.
+Aparte de iCloud, que gestiona el sistema, la app no se conecta a internet por
+su cuenta.
 
 ## Borrar tus datos
 
