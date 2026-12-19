@@ -6,7 +6,7 @@
 
 <p><strong>Lo que toca hoy, sin más.</strong><br>
 Un gestor de tareas para iPhone, iPad, Apple Watch y Mac.<br>
-Gratis, sin cuentas y sin anuncios.</p>
+Gratis, sin cuentas y sin anuncios. Hecha en Canarias 🇮🇨</p>
 
 <p><a href="https://apps.apple.com/es/app/pauta-tareas-para-hoy/id6832558784"><strong>Descárgala en la App Store</strong></a></p>
 
