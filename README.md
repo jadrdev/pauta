@@ -6,7 +6,7 @@
 
 <p><strong>Lo que toca hoy, sin más.</strong><br>
 Un gestor de tareas para iPhone, iPad, Apple Watch y Mac.<br>
-Gratis, sin cuentas y sin anuncios. Hecha en Canarias 🇮🇨</p>
+Gratis hasta el 7 de enero, sin cuentas y sin anuncios. Hecha en Canarias 🇮🇨</p>
 
 <p><a href="https://apps.apple.com/es/app/pauta-tareas-para-hoy/id6832558784"><strong>Descárgala en la App Store</strong></a></p>
 
@@ -94,7 +94,7 @@ aparato y qué versión usas (está en Ajustes ▸ Acerca de).
 
 ## English
 
-**Pauta** is a task manager for iPhone, iPad, Apple Watch and Mac: free, with no
+**Pauta** is a task manager for iPhone, iPad, Apple Watch and Mac: free until January 7, with no
 accounts and no ads. Tasks land in the Inbox; give them a date and they show up
 in Today or Upcoming, park them in Someday, or put them in a project. Your data
 stays on your devices and in your own iCloud.
@@ -105,7 +105,7 @@ stays on your devices and in your own iCloud.
 
 ## Català
 
-**Pauta** és un gestor de tasques per a iPhone, iPad, Apple Watch i Mac: gratis,
+**Pauta** és un gestor de tasques per a iPhone, iPad, Apple Watch i Mac: gratis fins al 7 de gener,
 sense comptes i sense anuncis. Les tasques entren per la safata; posa'ls data i
 surten a Avui o a Properament, aparca-les a Algun dia o fica-les en un projecte.
 Les teves dades es queden als teus aparells i al teu iCloud.
