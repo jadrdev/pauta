@@ -1,7 +1,7 @@
-:root{color-scheme:light dark;
-  --bg:light-dark(#fafaf8,#101317);--side:light-dark(#f1f2ef,#0a0d11);--ink:light-dark(#0e1114,#edeff2);
-  --soft:light-dark(#5a5f66,#a0a6ae);--line:light-dark(#e3e4e0,#22262b);--deep:light-dark(#097d49,#10e888);
+:root{color-scheme:light dark;--bg:#fafaf8;--side:#f1f2ef;--ink:#0e1114;--soft:#5a5f66;--line:#e3e4e0;--deep:#097d49;--cielo:#cfe5f1;--monte:#8fb3c9;--sombra:#6f9ab4;--costa:#0b6b45;--mar:#0768a9;--tronco:#6b4a30;--hoja:#0b6b45;
   --green:#10e888;--black:#080c10}
+/* Sin light-dark(): Safari no lo entiende hasta iOS 17.5. */
+@media(prefers-color-scheme:dark){:root{--bg:#101317;--side:#0a0d11;--ink:#edeff2;--soft:#a0a6ae;--line:#22262b;--deep:#10e888;--cielo:#15283a;--monte:#1d3244;--sombra:#152635;--costa:#0a3f2b;--mar:#06426b;--tronco:#4a3424;--hoja:#0f7a50}}
 *{box-sizing:border-box;min-width:0;margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
 body{background:var(--bg);color:var(--ink);overflow-x:clip;-webkit-font-smoothing:antialiased;
@@ -96,13 +96,14 @@ footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer a{t
 .navidad header{padding-top:50px}
 .luces{position:absolute;inset:0 0 auto;width:100%;height:62px;z-index:2;overflow:visible;pointer-events:none}
 .luces path{fill:none;stroke:var(--ink);stroke-width:1.6}
-.luces g g:nth-child(3n+1),.palma circle:nth-child(3n+1){fill:#0768a9}.luces g g:nth-child(3n+2),.palma circle:nth-child(3n+2){fill:#ffcc00}.luces g g:nth-child(3n),.palma circle:nth-child(3n){fill:light-dark(#fff,#fff)}
+.luces g g:nth-child(3n+1),.palma circle:nth-child(3n+1){fill:#0768a9}.luces g g:nth-child(3n+2),.palma circle:nth-child(3n+2){fill:#ffcc00}.luces g g:nth-child(3n),.palma circle:nth-child(3n){fill:#fff}
 .luces g g{stroke:var(--ink);stroke-width:1.2}
 .luces g g:nth-child(even),.palma circle:nth-child(even){animation:luz 2.6s ease-in-out infinite alternate}
 @keyframes luz{to{opacity:.45}}
 .isla{position:absolute;inset:auto 0 0;width:100%;height:max(190px,23vw);pointer-events:none}
+.isla .a{fill:var(--monte)}.isla .b{fill:var(--sombra)}.isla .c{fill:var(--costa)}.isla .d{fill:var(--mar)}.palma .e{fill:var(--tronco)}.palma .f{fill:var(--hoja)}
 .palma{position:absolute;bottom:0;right:max(-64px,calc(50vw - 744px));height:min(600px,74%);z-index:1;pointer-events:none;overflow:visible}
-.navidad .hero{background:linear-gradient(var(--bg) 35%,light-dark(#cfe5f1,#15283a))}
+.navidad .hero{background:linear-gradient(var(--bg) 35%,var(--cielo))}
 .navidad .hero .g{padding-bottom:44px;min-height:min(700px,calc(100svh - 118px))}.navidad .copy{padding-bottom:120px}
 .fin2{position:relative}.fin2 .luces path,.fin2 .luces g g{stroke:var(--black)}
 .navidad .fin2 h2{font-size:clamp(44px,7vw,100px);max-width:10em}
@@ -117,6 +118,10 @@ footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}footer a{t
 }
 @media(max-width:560px){
   body{font-size:17px}nav a.nov{display:none}
+  /* El iPhone a la izquierda y la palmera asomando por encima y al lado. */
+  .navidad .stage{place-items:center start}.navidad .phone{width:264px}.navidad .scr{padding:0 14px;font-size:14px}.navidad .t{gap:10px}.navidad .t em{font-size:13px}.navidad .tabs{inset:auto 9px 12px;font-size:9.5px;letter-spacing:-.02em}.navidad .hero .g{gap:150px}
+  .palma{height:880px;right:-210px}
+  .isla path[fill="#fff"]{display:none}
   .res{grid-template-columns:1fr 1fr}.res div:first-child{grid-column:1/-1}
   .listas dl div{grid-template-columns:1fr}footer span{margin-left:0;width:100%}
 }
