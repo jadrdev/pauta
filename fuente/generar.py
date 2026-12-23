@@ -10,9 +10,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 AQUI = RAIZ / "fuente"
-# Cuando el dominio funcione: "https://pauta-app.es/", generar otra vez y
-# ponerlo en Settings ▸ Pages del repositorio.
-BASE = "https://jadrdev.github.io/pauta/"
+BASE = "https://pauta-app.es/"
 INCIDENCIAS = "https://github.com/jadrdev/pauta/issues"
 
 I = {
