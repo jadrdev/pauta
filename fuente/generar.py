@@ -176,3 +176,12 @@ for l in I:
     interior(l, "ayuda", (AQUI / f"ayuda.{l}.md").read_text(), {k: v["ayuda"] for k, v in I.items()})
     interior(l, "nov", (AQUI / f"novedades.{l}.md").read_text(), {k: v["nov"] for k, v in I.items()})
     interior(l, "priv", (RAIZ / "docs" / f'{I[l]["privmd"]}.md').read_text(), {k: v["priv"] for k, v in I.items()})
+
+# El mapa del sitio, para Google: cada página con sus versiones en los otros idiomas.
+urls = ""
+for clave in ("dir", "ayuda", "nov", "priv"):
+    alt = "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{BASE}{v[clave]}"/>' for k, v in I.items())
+    urls += "".join(f"<url><loc>{BASE}{v[clave]}</loc>{alt}</url>\n" for v in I.values())
+escribir("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+         f'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{urls}</urlset>\n')
+escribir("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n")
